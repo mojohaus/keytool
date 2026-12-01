@@ -104,7 +104,7 @@
     <!-- run the ITs in parallel, one per CPU core -->
     <invoker.parallelThreads>1C</invoker.parallelThreads>
     <mavenVersion>3.9.16</mavenVersion>
-    <bouncycastle.version>1.86</bouncycastle.version>
+    <bouncycastle.version>1.87</bouncycastle.version>
   </properties>
 
   <dependencies>
