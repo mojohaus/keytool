@@ -21,7 +21,9 @@ package org.codehaus.mojo.keytool.services;
 
 import javax.crypto.SecretKey;
 
-import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SecretKeyServiceTest {
 
     @TempDir
-    public File tempFolder;
+    public Path tempFolder;
 
     private SecretKeyService service;
 
@@ -52,7 +54,7 @@ public class SecretKeyServiceTest {
 
     @Test
     void generateSecretKeyAES() throws Exception {
-        File keystoreFile = new File(tempFolder, "secret-aes.jks");
+        Path keystoreFile = tempFolder.resolve("secret-aes.jks");
         String password = "changeit";
 
         service.generateSecretKey(
@@ -65,10 +67,10 @@ public class SecretKeyServiceTest {
                 "keypass");
 
         // Verify keystore was created and contains the secret key
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JCEKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password.toCharArray());
         }
 
@@ -81,16 +83,16 @@ public class SecretKeyServiceTest {
 
     @Test
     void generateSecretKeyDES() throws Exception {
-        File keystoreFile = new File(tempFolder, "secret-des.jks");
+        Path keystoreFile = tempFolder.resolve("secret-des.jks");
         String password = "changeit";
 
         service.generateSecretKey(keystoreFile, "JCEKS", password, "deskey", "DES", "56", "keypass");
 
         // Verify keystore was created
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JCEKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password.toCharArray());
         }
 
@@ -103,16 +105,16 @@ public class SecretKeyServiceTest {
 
     @Test
     void generateSecretKeyDESede() throws Exception {
-        File keystoreFile = new File(tempFolder, "secret-3des.jks");
+        Path keystoreFile = tempFolder.resolve("secret-3des.jks");
         String password = "changeit";
 
         service.generateSecretKey(keystoreFile, "JCEKS", password, "3deskey", "DESede", "168", "keypass");
 
         // Verify keystore was created
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JCEKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password.toCharArray());
         }
 
@@ -125,7 +127,7 @@ public class SecretKeyServiceTest {
 
     @Test
     void generateSecretKeyInvalidAlgorithm() {
-        File keystoreFile = new File(tempFolder, "invalid.jks");
+        Path keystoreFile = tempFolder.resolve("invalid.jks");
         String password = "changeit";
         assertThrows(
                 Exception.class,
@@ -135,7 +137,7 @@ public class SecretKeyServiceTest {
 
     @Test
     void generateSecretKeyInExistingKeystore() throws Exception {
-        File keystoreFile = new File(tempFolder, "multi-keys.jks");
+        Path keystoreFile = tempFolder.resolve("multi-keys.jks");
         String password = "changeit";
 
         // Generate first key
@@ -146,7 +148,7 @@ public class SecretKeyServiceTest {
 
         // Verify both keys exist
         KeyStore ks = KeyStore.getInstance("JCEKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password.toCharArray());
         }
 

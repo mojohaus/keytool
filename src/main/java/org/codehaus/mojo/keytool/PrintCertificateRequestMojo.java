@@ -61,6 +61,6 @@ public class PrintCertificateRequestMojo extends AbstractKeyToolMojo {
             return;
         }
 
-        printService.printCertificateRequest(file);
+        printService.printCertificateRequest(toPath(file));
     }
 }

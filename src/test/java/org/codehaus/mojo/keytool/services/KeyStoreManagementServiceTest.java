@@ -19,9 +19,11 @@ package org.codehaus.mojo.keytool.services;
  * under the License.
  */
 
-import java.io.File;
-import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -48,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class KeyStoreManagementServiceTest {
 
     @TempDir
-    public File tempFolder;
+    public Path tempFolder;
 
     private KeyStoreManagementService service;
 
@@ -64,7 +66,7 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void listAliases() throws Exception {
-        File keystoreFile = createTestKeyStore();
+        Path keystoreFile = createTestKeyStore();
         char[] password = "changeit".toCharArray();
 
         service.listAliases(keystoreFile, "JKS", password, null);
@@ -72,7 +74,7 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void changeAlias() throws Exception {
-        File keystoreFile = createTestKeyStore();
+        Path keystoreFile = createTestKeyStore();
         char[] password = "changeit".toCharArray();
 
         String oldAlias = "testkey";
@@ -82,7 +84,7 @@ public class KeyStoreManagementServiceTest {
 
         // Verify alias was changed
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -92,7 +94,7 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void changeKeyPassword() throws Exception {
-        File keystoreFile = createTestKeyStore();
+        Path keystoreFile = createTestKeyStore();
         char[] storePassword = "changeit".toCharArray();
         char[] oldKeyPassword = "changeit".toCharArray();
         char[] newKeyPassword = "newpass".toCharArray();
@@ -103,7 +105,7 @@ public class KeyStoreManagementServiceTest {
 
         // Verify we can access the key with new password
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, storePassword);
         }
 
@@ -112,7 +114,7 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void changeStorePassword() throws Exception {
-        File keystoreFile = createTestKeyStore();
+        Path keystoreFile = createTestKeyStore();
         char[] oldPassword = "changeit".toCharArray();
         char[] newPassword = "newstorepass".toCharArray();
 
@@ -120,7 +122,7 @@ public class KeyStoreManagementServiceTest {
 
         // Verify we can load keystore with new password
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, newPassword);
         }
 
@@ -129,8 +131,8 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void importKeystore() throws Exception {
-        File sourceKeystoreFile = createTestKeyStore();
-        File destKeystoreFile = new File(tempFolder, "dest.jks");
+        Path sourceKeystoreFile = createTestKeyStore();
+        Path destKeystoreFile = tempFolder.resolve("dest.jks");
 
         char[] password = "changeit".toCharArray();
 
@@ -138,10 +140,10 @@ public class KeyStoreManagementServiceTest {
                 sourceKeystoreFile, "JKS", password, destKeystoreFile, "JKS", password, null, null, password, password);
 
         // Verify destination keystore exists and contains the entry
-        assertTrue(destKeystoreFile.exists(), "Destination keystore should exist");
+        assertTrue(Files.exists(destKeystoreFile), "Destination keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(destKeystoreFile)) {
+        try (InputStream fis = Files.newInputStream(destKeystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -150,7 +152,7 @@ public class KeyStoreManagementServiceTest {
 
     @Test
     void listAliasesWithWrongPassword() throws Exception {
-        File keystoreFile = createTestKeyStore();
+        Path keystoreFile = createTestKeyStore();
         char[] wrongPassword = "wrongpass".toCharArray();
         assertThrows(Exception.class, () -> service.listAliases(keystoreFile, "JKS", wrongPassword, null));
     }
@@ -158,8 +160,8 @@ public class KeyStoreManagementServiceTest {
     /**
      * Creates a test keystore with one key entry.
      */
-    private File createTestKeyStore() throws Exception {
-        File keystoreFile = new File(tempFolder, "test.jks");
+    private Path createTestKeyStore() throws Exception {
+        Path keystoreFile = tempFolder.resolve("test.jks");
         char[] password = "changeit".toCharArray();
 
         KeyStore ks = KeyStore.getInstance("JKS");
@@ -177,7 +179,7 @@ public class KeyStoreManagementServiceTest {
         ks.setKeyEntry("testkey", keyPair.getPrivate(), password, new Certificate[] {cert});
 
         // Save keystore
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             ks.store(fos, password);
         }
 
