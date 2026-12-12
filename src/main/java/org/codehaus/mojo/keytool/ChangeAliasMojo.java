@@ -23,6 +23,7 @@ import java.io.File;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.codehaus.mojo.keytool.services.KeyStoreManagementService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,14 +97,14 @@ public class ChangeAliasMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.changeAlias(
-                    keystore,
+                    toPath(keystore),
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     destalias,
                     keypass != null ? keypass.toCharArray() : null);
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to change alias", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to change alias", e), e);
         }
     }
 }

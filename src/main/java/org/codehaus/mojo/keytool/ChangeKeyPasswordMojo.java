@@ -23,6 +23,7 @@ import java.io.File;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.codehaus.mojo.keytool.services.KeyStoreManagementService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,14 +97,14 @@ public class ChangeKeyPasswordMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.changeKeyPassword(
-                    keystore,
+                    toPath(keystore),
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     keypass != null ? keypass.toCharArray() : null,
                     newPassword != null ? newPassword.toCharArray() : null);
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to change key password", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to change key password", e), e);
         }
     }
 }

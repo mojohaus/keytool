@@ -24,9 +24,9 @@ import javax.inject.Singleton;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509CRL;
@@ -62,7 +62,7 @@ public class PrintService {
      * @param rfc output in RFC format
      * @throws MojoExecutionException if operation fails
      */
-    public void printCertificate(File file, File jarfile, String sslserver, boolean rfc) throws MojoExecutionException {
+    public void printCertificate(Path file, Path jarfile, String sslserver, boolean rfc) throws MojoExecutionException {
         try {
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
 
@@ -77,7 +77,7 @@ public class PrintService {
             }
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to print certificate", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to print certificate", e), e);
         }
     }
 
@@ -87,16 +87,16 @@ public class PrintService {
      * @param file certificate request file
      * @throws MojoExecutionException if operation fails
      */
-    public void printCertificateRequest(File file) throws MojoExecutionException {
-        if (file == null || !file.exists()) {
+    public void printCertificateRequest(Path file) throws MojoExecutionException {
+        if (file == null || !Files.exists(file)) {
             throw new MojoExecutionException("Certificate request file not found: " + file);
         }
 
-        log.info("Reading certificate request from: {}", file.getAbsolutePath());
+        log.info("Reading certificate request from: {}", file.toAbsolutePath());
 
-        try (FileInputStream fis = new FileInputStream(file)) {
+        try (InputStream fis = FileMessages.openInput(file)) {
             // Read all bytes (Java 8 compatible)
-            byte[] data = new byte[(int) file.length()];
+            byte[] data = new byte[(int) Files.size(file)];
             int bytesRead = fis.read(data);
 
             if (bytesRead != data.length) {
@@ -123,7 +123,7 @@ public class PrintService {
             log.info("Note: For detailed PKCS#10 parsing, Bouncy Castle library is required");
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to print certificate request", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to print certificate request", e), e);
         }
     }
 
@@ -133,16 +133,16 @@ public class PrintService {
      * @param file CRL file
      * @throws MojoExecutionException if operation fails
      */
-    public void printCRLFile(File file) throws MojoExecutionException {
-        if (file == null || !file.exists()) {
+    public void printCRLFile(Path file) throws MojoExecutionException {
+        if (file == null || !Files.exists(file)) {
             throw new MojoExecutionException("CRL file not found: " + file);
         }
 
         try {
-            log.info("Reading CRL from: {}", file.getAbsolutePath());
+            log.info("Reading CRL from: {}", file.toAbsolutePath());
 
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
-            try (FileInputStream fis = new FileInputStream(file)) {
+            try (InputStream fis = FileMessages.openInput(file)) {
                 X509CRL crl = (X509CRL) cf.generateCRL(fis);
 
                 log.info("CRL Information:");
@@ -162,18 +162,18 @@ public class PrintService {
             }
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to print CRL file", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to print CRL file", e), e);
         }
     }
 
-    private void printCertificateFromFile(File file, boolean rfc, CertificateFactory cf) throws Exception {
-        if (!file.exists()) {
+    private void printCertificateFromFile(Path file, boolean rfc, CertificateFactory cf) throws Exception {
+        if (!Files.exists(file)) {
             throw new MojoExecutionException("Certificate file not found: " + file);
         }
 
-        log.info("Reading certificate from: {}", file.getAbsolutePath());
+        log.info("Reading certificate from: {}", file.toAbsolutePath());
 
-        try (FileInputStream fis = new FileInputStream(file)) {
+        try (InputStream fis = FileMessages.openInput(file)) {
             Collection<? extends Certificate> certificates = cf.generateCertificates(fis);
 
             if (certificates.isEmpty()) {
@@ -192,14 +192,14 @@ public class PrintService {
         }
     }
 
-    private void printCertificateFromJar(File jarfile, boolean rfc, CertificateFactory cf) throws Exception {
-        if (!jarfile.exists()) {
+    private void printCertificateFromJar(Path jarfile, boolean rfc, CertificateFactory cf) throws Exception {
+        if (!Files.exists(jarfile)) {
             throw new MojoExecutionException("JAR file not found: " + jarfile);
         }
 
-        log.info("Reading certificates from JAR: {}", jarfile.getAbsolutePath());
+        log.info("Reading certificates from JAR: {}", jarfile.toAbsolutePath());
 
-        try (JarFile jar = new JarFile(jarfile, true)) {
+        try (JarFile jar = new JarFile(jarfile.toFile(), true)) {
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();

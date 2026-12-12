@@ -87,6 +87,6 @@ public class PrintCertificateMojo extends AbstractKeyToolMojo {
             return;
         }
 
-        printService.printCertificate(file, jarfile, sslserver, rfc);
+        printService.printCertificate(toPath(file), toPath(jarfile), sslserver, rfc);
     }
 }

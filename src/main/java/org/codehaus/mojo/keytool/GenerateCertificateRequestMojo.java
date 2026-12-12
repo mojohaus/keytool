@@ -9,6 +9,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.codehaus.mojo.keytool.services.CertificateGenerationService;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -93,18 +94,18 @@ public class GenerateCertificateRequestMojo extends AbstractKeyToolMojo {
             List<String> extensions = exts != null && !exts.isEmpty() ? exts : null;
 
             certGenService.generateCertificateRequest(
-                    keystore,
+                    toPath(keystore),
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     keypass != null ? keypass.toCharArray() : null,
                     dname,
                     sigalg,
-                    file,
+                    toPath(file),
                     extensions);
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate certificate request", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate request", e), e);
         }
     }
 }

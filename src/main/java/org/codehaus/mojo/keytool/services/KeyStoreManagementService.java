@@ -22,10 +22,11 @@ package org.codehaus.mojo.keytool.services;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -50,7 +51,7 @@ public class KeyStoreManagementService {
     /**
      * List all aliases in a keystore.
      */
-    public void listAliases(File keystoreFile, String keystoreType, char[] password, String specificAlias)
+    public void listAliases(Path keystoreFile, String keystoreType, char[] password, String specificAlias)
             throws Exception {
 
         KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, password);
@@ -66,7 +67,7 @@ public class KeyStoreManagementService {
      * Change alias name.
      */
     public void changeAlias(
-            File keystoreFile,
+            Path keystoreFile,
             String keystoreType,
             char[] storePassword,
             String alias,
@@ -104,7 +105,7 @@ public class KeyStoreManagementService {
      * Change key password.
      */
     public void changeKeyPassword(
-            File keystoreFile,
+            Path keystoreFile,
             String keystoreType,
             char[] storePassword,
             String alias,
@@ -130,7 +131,7 @@ public class KeyStoreManagementService {
     /**
      * Change store password.
      */
-    public void changeStorePassword(File keystoreFile, String keystoreType, char[] oldPassword, char[] newPassword)
+    public void changeStorePassword(Path keystoreFile, String keystoreType, char[] oldPassword, char[] newPassword)
             throws Exception {
 
         KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, oldPassword);
@@ -143,10 +144,10 @@ public class KeyStoreManagementService {
      * Import keystore.
      */
     public void importKeystore(
-            File sourceKeystoreFile,
+            Path sourceKeystoreFile,
             String sourceType,
             char[] sourcePassword,
-            File destKeystoreFile,
+            Path destKeystoreFile,
             String destType,
             char[] destPassword,
             String sourceAlias,
@@ -263,27 +264,27 @@ public class KeyStoreManagementService {
         log.info("Imported {} entries", count);
     }
 
-    private KeyStore loadKeyStore(File keystoreFile, String keystoreType, char[] password) throws Exception {
+    private KeyStore loadKeyStore(Path keystoreFile, String keystoreType, char[] password) throws Exception {
 
-        if (!keystoreFile.exists()) {
+        if (!Files.exists(keystoreFile)) {
             throw new IOException("Keystore file does not exist: " + keystoreFile);
         }
 
         KeyStore keystore = KeyStore.getInstance(keystoreType != null ? keystoreType : KeyStore.getDefaultType());
 
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = FileMessages.openInput(keystoreFile)) {
             keystore.load(fis, password);
         }
 
         return keystore;
     }
 
-    private KeyStore loadOrCreateKeyStore(File keystoreFile, String keystoreType, char[] password) throws Exception {
+    private KeyStore loadOrCreateKeyStore(Path keystoreFile, String keystoreType, char[] password) throws Exception {
 
         KeyStore keystore = KeyStore.getInstance(keystoreType != null ? keystoreType : KeyStore.getDefaultType());
 
-        if (keystoreFile.exists()) {
-            try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        if (Files.exists(keystoreFile)) {
+            try (InputStream fis = FileMessages.openInput(keystoreFile)) {
                 keystore.load(fis, password);
             }
         } else {
@@ -293,14 +294,14 @@ public class KeyStoreManagementService {
         return keystore;
     }
 
-    private void saveKeyStore(KeyStore keystore, File keystoreFile, char[] password) throws Exception {
+    private void saveKeyStore(KeyStore keystore, Path keystoreFile, char[] password) throws Exception {
 
-        File parentDir = keystoreFile.getParentFile();
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs();
+        Path parentDir = keystoreFile.getParent();
+        if (parentDir != null && !Files.exists(parentDir)) {
+            Files.createDirectories(parentDir);
         }
 
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             keystore.store(fos, password);
         }
     }

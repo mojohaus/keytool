@@ -22,12 +22,11 @@ package org.codehaus.mojo.keytool.services;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -74,11 +73,11 @@ public class CertificateManagementService {
      * @throws CertificateException if certificate is invalid
      */
     public void importCertificate(
-            File keystoreFile,
+            Path keystoreFile,
             String keystoreType,
             char[] keystorePassword,
             String alias,
-            File certificateFile,
+            Path certificateFile,
             boolean skipIfAliasExists,
             char[] keyPassword)
             throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {
@@ -138,7 +137,7 @@ public class CertificateManagementService {
      * @throws Exception if operation fails
      */
     public void exportCertificate(
-            File keystoreFile, String keystoreType, char[] keystorePassword, String alias, File outputFile)
+            Path keystoreFile, String keystoreType, char[] keystorePassword, String alias, Path outputFile)
             throws Exception {
 
         KeyStore keystore = loadOrCreateKeyStore(keystoreFile, keystoreType, keystorePassword);
@@ -152,16 +151,16 @@ public class CertificateManagementService {
             throw new KeyStoreException("No certificate found for alias: " + alias);
         }
 
-        File parentDir = outputFile.getParentFile();
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs();
+        Path parentDir = outputFile.getParent();
+        if (parentDir != null && !Files.exists(parentDir)) {
+            Files.createDirectories(parentDir);
         }
 
-        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
+        try (OutputStream fos = Files.newOutputStream(outputFile)) {
             fos.write(cert.getEncoded());
         }
 
-        log.info("Certificate exported to: {}", outputFile.getAbsolutePath());
+        log.info("Certificate exported to: {}", outputFile.toAbsolutePath());
     }
 
     /**
@@ -173,7 +172,7 @@ public class CertificateManagementService {
      * @param alias alias to delete
      * @throws Exception if operation fails
      */
-    public void deleteAlias(File keystoreFile, String keystoreType, char[] keystorePassword, String alias)
+    public void deleteAlias(Path keystoreFile, String keystoreType, char[] keystorePassword, String alias)
             throws Exception {
 
         KeyStore keystore = loadOrCreateKeyStore(keystoreFile, keystoreType, keystorePassword);
@@ -192,13 +191,13 @@ public class CertificateManagementService {
     /**
      * Load or create keystore.
      */
-    private KeyStore loadOrCreateKeyStore(File keystoreFile, String keystoreType, char[] password)
+    private KeyStore loadOrCreateKeyStore(Path keystoreFile, String keystoreType, char[] password)
             throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {
 
         KeyStore keystore = KeyStore.getInstance(keystoreType != null ? keystoreType : KeyStore.getDefaultType());
 
-        if (keystoreFile.exists()) {
-            try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        if (Files.exists(keystoreFile)) {
+            try (InputStream fis = FileMessages.openInput(keystoreFile)) {
                 keystore.load(fis, password);
             }
         } else {
@@ -211,10 +210,10 @@ public class CertificateManagementService {
     /**
      * Load certificate from file.
      */
-    private Certificate loadCertificate(File certificateFile) throws IOException, CertificateException {
+    private Certificate loadCertificate(Path certificateFile) throws IOException, CertificateException {
         CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
 
-        try (InputStream is = Files.newInputStream(certificateFile.toPath())) {
+        try (InputStream is = FileMessages.openInput(certificateFile)) {
             return certFactory.generateCertificate(is);
         }
     }
@@ -222,15 +221,15 @@ public class CertificateManagementService {
     /**
      * Save keystore to file.
      */
-    private void saveKeyStore(KeyStore keystore, File keystoreFile, char[] password)
+    private void saveKeyStore(KeyStore keystore, Path keystoreFile, char[] password)
             throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {
 
-        File parentDir = keystoreFile.getParentFile();
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs();
+        Path parentDir = keystoreFile.getParent();
+        if (parentDir != null && !Files.exists(parentDir)) {
+            Files.createDirectories(parentDir);
         }
 
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             keystore.store(fos, password);
         }
     }

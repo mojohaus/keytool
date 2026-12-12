@@ -23,12 +23,13 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 import javax.security.auth.x500.X500Principal;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.FileWriter;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.math.BigInteger;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -88,7 +89,7 @@ public class CertificateGenerationService {
      * Generate a key pair and self-signed certificate.
      */
     public void generateKeyPair(
-            File keystore,
+            Path keystore,
             String storetype,
             char[] storepass,
             String alias,
@@ -127,7 +128,7 @@ public class CertificateGenerationService {
             log.info("Key pair generation completed successfully");
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate key pair", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate key pair", e), e);
         }
     }
 
@@ -135,14 +136,14 @@ public class CertificateGenerationService {
      * Generate certificate request (CSR).
      */
     public void generateCertificateRequest(
-            File keystore,
+            Path keystore,
             String storetype,
             char[] storepass,
             String alias,
             char[] keypass,
             String dname,
             String sigalg,
-            File outputFile,
+            Path outputFile,
             List<String> exts)
             throws MojoExecutionException {
 
@@ -170,10 +171,10 @@ public class CertificateGenerationService {
             PKCS10CertificationRequest csr = csrBuilder.build(signer);
 
             writePEMObject(outputFile, csr);
-            log.info("Certificate request written to: {}", outputFile.getAbsolutePath());
+            log.info("Certificate request written to: {}", outputFile.toAbsolutePath());
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate certificate request", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate request", e), e);
         }
     }
 
@@ -181,13 +182,13 @@ public class CertificateGenerationService {
      * Generate certificate from a certificate request.
      */
     public void generateCertificate(
-            File keystore,
+            Path keystore,
             String storetype,
             char[] storepass,
             String alias,
             char[] keypass,
-            File infile,
-            File outfile,
+            Path infile,
+            Path outfile,
             String dname,
             int validity,
             String sigalg,
@@ -219,10 +220,10 @@ public class CertificateGenerationService {
 
             // Write certificate
             writeCertificate(outfile, certificate, rfc);
-            log.info("Certificate written to: {}", outfile.getAbsolutePath());
+            log.info("Certificate written to: {}", outfile.toAbsolutePath());
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate certificate", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate", e), e);
         }
     }
 
@@ -576,8 +577,8 @@ public class CertificateGenerationService {
         }
     }
 
-    private PKCS10CertificationRequest readCSR(File infile) throws Exception {
-        try (InputStream in = new FileInputStream(infile);
+    private PKCS10CertificationRequest readCSR(Path infile) throws Exception {
+        try (InputStream in = FileMessages.openInput(infile);
                 PEMParser pemParser = new PEMParser(new java.io.InputStreamReader(in))) {
 
             Object obj = pemParser.readObject();
@@ -589,18 +590,19 @@ public class CertificateGenerationService {
         }
     }
 
-    private void writeCertificate(File outfile, X509Certificate certificate, boolean rfc) throws Exception {
+    private void writeCertificate(Path outfile, X509Certificate certificate, boolean rfc) throws Exception {
         if (rfc) {
             writePEMObject(outfile, certificate);
         } else {
-            try (FileOutputStream fos = new FileOutputStream(outfile)) {
+            try (OutputStream fos = Files.newOutputStream(outfile)) {
                 fos.write(certificate.getEncoded());
             }
         }
     }
 
-    private void writePEMObject(File file, Object obj) throws Exception {
-        try (JcaPEMWriter pemWriter = new JcaPEMWriter(new FileWriter(file))) {
+    private void writePEMObject(Path file, Object obj) throws Exception {
+        try (JcaPEMWriter pemWriter =
+                new JcaPEMWriter(new OutputStreamWriter(Files.newOutputStream(file), Charset.defaultCharset()))) {
             pemWriter.writeObject(obj);
         }
     }
@@ -621,50 +623,50 @@ public class CertificateGenerationService {
         return cert;
     }
 
-    private KeyStore loadOrCreateKeyStore(File keystoreFile, String storeType, char[] storePassword) throws Exception {
+    private KeyStore loadOrCreateKeyStore(Path keystoreFile, String storeType, char[] storePassword) throws Exception {
         String effectiveStoreType = storeType != null ? storeType : KeyStore.getDefaultType();
         KeyStore ks = KeyStore.getInstance(effectiveStoreType);
 
-        if (keystoreFile != null && keystoreFile.exists()) {
-            log.info("Loading existing keystore: {}", keystoreFile.getAbsolutePath());
-            try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        if (keystoreFile != null && Files.exists(keystoreFile)) {
+            log.info("Loading existing keystore: {}", keystoreFile.toAbsolutePath());
+            try (InputStream fis = FileMessages.openInput(keystoreFile)) {
                 ks.load(fis, storePassword);
             }
         } else {
             log.info("Creating new keystore");
             ks.load(null, storePassword);
 
-            if (keystoreFile != null && keystoreFile.getParentFile() != null) {
-                keystoreFile.getParentFile().mkdirs();
+            if (keystoreFile != null && keystoreFile.getParent() != null) {
+                Files.createDirectories(keystoreFile.getParent());
             }
         }
 
         return ks;
     }
 
-    private KeyStore loadKeyStore(File keystoreFile, String storeType, char[] storePassword) throws Exception {
-        if (keystoreFile == null || !keystoreFile.exists()) {
+    private KeyStore loadKeyStore(Path keystoreFile, String storeType, char[] storePassword) throws Exception {
+        if (keystoreFile == null || !Files.exists(keystoreFile)) {
             throw new MojoExecutionException("Keystore file not found: " + keystoreFile);
         }
 
         String effectiveStoreType = storeType != null ? storeType : KeyStore.getDefaultType();
         KeyStore ks = KeyStore.getInstance(effectiveStoreType);
 
-        log.info("Loading keystore: {}", keystoreFile.getAbsolutePath());
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        log.info("Loading keystore: {}", keystoreFile.toAbsolutePath());
+        try (InputStream fis = FileMessages.openInput(keystoreFile)) {
             ks.load(fis, storePassword);
         }
 
         return ks;
     }
 
-    private void saveKeyStore(KeyStore ks, File keystoreFile, char[] storePassword) throws Exception {
+    private void saveKeyStore(KeyStore ks, Path keystoreFile, char[] storePassword) throws Exception {
         if (keystoreFile == null) {
             throw new IllegalArgumentException("Keystore file cannot be null");
         }
 
-        log.info("Saving keystore to: {}", keystoreFile.getAbsolutePath());
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        log.info("Saving keystore to: {}", keystoreFile.toAbsolutePath());
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             ks.store(fos, storePassword);
         }
     }

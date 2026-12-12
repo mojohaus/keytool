@@ -19,9 +19,10 @@ package org.codehaus.mojo.keytool.services;
  * under the License.
  */
 
-import java.io.File;
-import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
@@ -40,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class CertificateGenerationServiceTest {
 
     @TempDir
-    public File tempFolder;
+    public Path tempFolder;
 
     private CertificateGenerationService service;
 
@@ -56,7 +57,7 @@ public class CertificateGenerationServiceTest {
 
     @Test
     void generateKeyPairRSA() throws Exception {
-        File keystoreFile = new File(tempFolder, "keypair-rsa.jks");
+        Path keystoreFile = tempFolder.resolve("keypair-rsa.jks");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -73,10 +74,10 @@ public class CertificateGenerationServiceTest {
                 null);
 
         // Verify keystore was created
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -88,7 +89,7 @@ public class CertificateGenerationServiceTest {
     @Test
     void generateKeyPairWithoutKeyPasswordUsesStorePassword() throws Exception {
         // like keytool: without a key password, the key is protected with the store password; JKS refuses null
-        File keystoreFile = new File(tempFolder, "keypair-no-keypass.jks");
+        Path keystoreFile = tempFolder.resolve("keypair-no-keypass.jks");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -105,7 +106,7 @@ public class CertificateGenerationServiceTest {
                 null);
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
         assertNotNull(ks.getKey("testkey", password), "Key should be protected with the store password");
@@ -113,7 +114,7 @@ public class CertificateGenerationServiceTest {
 
     @Test
     void generateKeyPairDSA() throws Exception {
-        File keystoreFile = new File(tempFolder, "keypair-dsa.jks");
+        Path keystoreFile = tempFolder.resolve("keypair-dsa.jks");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -130,10 +131,10 @@ public class CertificateGenerationServiceTest {
                 null);
 
         // Verify keystore was created
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -143,7 +144,7 @@ public class CertificateGenerationServiceTest {
 
     @Test
     void generateKeyPairWithExtensions() throws Exception {
-        File keystoreFile = new File(tempFolder, "keypair-ext.jks");
+        Path keystoreFile = tempFolder.resolve("keypair-ext.jks");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -160,10 +161,10 @@ public class CertificateGenerationServiceTest {
                 Arrays.asList("bc:c", "ku:c=digitalSignature,keyEncipherment"));
 
         // Verify keystore was created
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -188,8 +189,8 @@ public class CertificateGenerationServiceTest {
     @Test
     void generateCertificateRequest() throws Exception {
         // First create a keypair
-        File keystoreFile = new File(tempFolder, "csr.jks");
-        File csrFile = new File(tempFolder, "request.csr");
+        Path keystoreFile = tempFolder.resolve("csr.jks");
+        Path csrFile = tempFolder.resolve("request.csr");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -218,20 +219,20 @@ public class CertificateGenerationServiceTest {
                 null);
 
         // Verify CSR file was created
-        assertTrue(csrFile.exists(), "CSR file should exist");
-        assertTrue(csrFile.length() > 0, "CSR file should not be empty");
+        assertTrue(Files.exists(csrFile), "CSR file should exist");
+        assertTrue(Files.size(csrFile) > 0, "CSR file should not be empty");
 
         // Verify it contains PEM header
-        String content = new String(Files.readAllBytes(csrFile.toPath()));
+        String content = new String(Files.readAllBytes(csrFile));
         assertTrue(content.contains("BEGIN") && content.contains("REQUEST"), "CSR should contain BEGIN marker");
     }
 
     @Test
     void generateCertificate() throws Exception {
         // First create a keypair and CSR
-        File keystoreFile = new File(tempFolder, "cert.jks");
-        File csrFile = new File(tempFolder, "request.csr");
-        File certFile = new File(tempFolder, "certificate.cer");
+        Path keystoreFile = tempFolder.resolve("cert.jks");
+        Path csrFile = tempFolder.resolve("request.csr");
+        Path certFile = tempFolder.resolve("certificate.cer");
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
@@ -274,13 +275,86 @@ public class CertificateGenerationServiceTest {
                 null);
 
         // Verify certificate file was created
-        assertTrue(certFile.exists(), "Certificate file should exist");
-        assertTrue(certFile.length() > 0, "Certificate file should not be empty");
+        assertTrue(Files.exists(certFile), "Certificate file should exist");
+        assertTrue(Files.size(certFile) > 0, "Certificate file should not be empty");
+    }
+
+    @Test
+    void generateCertificateNamesMissingRequestFile() throws Exception {
+        Path keystoreFile = tempFolder.resolve("cert.jks");
+        Path missingCsr = tempFolder.resolve("missing.csr");
+        char[] password = "changeit".toCharArray();
+
+        service.generateKeyPair(
+                keystoreFile,
+                "JKS",
+                password,
+                "certkey",
+                "RSA",
+                2048,
+                "SHA256WithRSA",
+                "CN=Cert Test,O=Test,C=US",
+                90,
+                password,
+                null);
+
+        Exception e = assertThrows(
+                Exception.class,
+                () -> service.generateCertificate(
+                        keystoreFile,
+                        "JKS",
+                        password,
+                        "certkey",
+                        password,
+                        missingCsr,
+                        tempFolder.resolve("out.cer"),
+                        "CN=Cert Test,O=Test,C=US",
+                        30,
+                        "SHA256WithRSA",
+                        false,
+                        null));
+        assertTrue(e.getMessage().endsWith("No such file: " + missingCsr), e.getMessage());
+    }
+
+    @Test
+    void generateCertificateNamesRequestDirectory() throws Exception {
+        Path keystoreFile = tempFolder.resolve("cert.jks");
+        char[] password = "changeit".toCharArray();
+
+        service.generateKeyPair(
+                keystoreFile,
+                "JKS",
+                password,
+                "certkey",
+                "RSA",
+                2048,
+                "SHA256WithRSA",
+                "CN=Cert Test,O=Test,C=US",
+                90,
+                password,
+                null);
+
+        Exception e = assertThrows(
+                Exception.class,
+                () -> service.generateCertificate(
+                        keystoreFile,
+                        "JKS",
+                        password,
+                        "certkey",
+                        password,
+                        tempFolder,
+                        tempFolder.resolve("out.cer"),
+                        "CN=Cert Test,O=Test,C=US",
+                        30,
+                        "SHA256WithRSA",
+                        false,
+                        null));
+        assertTrue(e.getMessage().endsWith(tempFolder + " is a directory"), e.getMessage());
     }
 
     @Test
     void generateKeyPairInvalidKeySize() {
-        File keystoreFile = new File(tempFolder, "invalid.jks");
+        Path keystoreFile = tempFolder.resolve("invalid.jks");
         char[] password = "changeit".toCharArray();
 
         try {
@@ -297,12 +371,12 @@ public class CertificateGenerationServiceTest {
 
     @Test
     void generateCertificateRequestNonExistentAlias() throws Exception {
-        File keystoreFile = new File(tempFolder, "empty.jks");
-        File csrFile = new File(tempFolder, "request.csr");
+        Path keystoreFile = tempFolder.resolve("empty.jks");
+        Path csrFile = tempFolder.resolve("request.csr");
         char[] password = "changeit".toCharArray();
         KeyStore ks = KeyStore.getInstance("JKS");
         ks.load(null, password);
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             ks.store(fos, password);
         }
         assertThrows(

@@ -61,6 +61,6 @@ public class PrintCRLFileMojo extends AbstractKeyToolMojo {
             return;
         }
 
-        printService.printCRLFile(file);
+        printService.printCRLFile(toPath(file));
     }
 }
