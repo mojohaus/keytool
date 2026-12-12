@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
+import java.util.Base64;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ public class PrintServiceTest {
         X509Certificate cert = (X509Certificate) ks.getCertificate("testkey");
         try (OutputStream fos = Files.newOutputStream(certFile)) {
             fos.write("-----BEGIN CERTIFICATE-----\n".getBytes());
-            fos.write(java.util.Base64.getMimeEncoder().encode(cert.getEncoded()));
+            fos.write(Base64.getMimeEncoder().encode(cert.getEncoded()));
             fos.write("\n-----END CERTIFICATE-----\n".getBytes());
         }
 

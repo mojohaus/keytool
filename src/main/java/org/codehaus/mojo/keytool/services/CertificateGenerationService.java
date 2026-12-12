@@ -24,6 +24,7 @@ import javax.inject.Singleton;
 import javax.security.auth.x500.X500Principal;
 
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.math.BigInteger;
@@ -36,6 +37,7 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.SecureRandom;
+import java.security.Security;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Date;
@@ -46,10 +48,12 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
+import org.bouncycastle.asn1.pkcs.Attribute;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.ExtensionsGenerator;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
@@ -230,8 +234,8 @@ public class CertificateGenerationService {
     // ==================== Private Helper Methods ====================
 
     private void ensureBouncyCastleProvider() {
-        if (java.security.Security.getProvider(BOUNCY_CASTLE_PROVIDER) == null) {
-            java.security.Security.addProvider(new BouncyCastleProvider());
+        if (Security.getProvider(BOUNCY_CASTLE_PROVIDER) == null) {
+            Security.addProvider(new BouncyCastleProvider());
         }
     }
 
@@ -351,15 +355,14 @@ public class CertificateGenerationService {
     private void copyExtensionsFromCSR(X509v3CertificateBuilder certBuilder, PKCS10CertificationRequest csr)
             throws Exception {
 
-        org.bouncycastle.asn1.pkcs.Attribute[] attributes =
-                csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
+        Attribute[] attributes = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
 
         if (attributes != null && attributes.length > 0) {
-            org.bouncycastle.asn1.x509.Extensions extensions = org.bouncycastle.asn1.x509.Extensions.getInstance(
-                    attributes[0].getAttrValues().getObjectAt(0));
+            Extensions extensions =
+                    Extensions.getInstance(attributes[0].getAttrValues().getObjectAt(0));
 
             for (ASN1ObjectIdentifier oid : extensions.getExtensionOIDs()) {
-                org.bouncycastle.asn1.x509.Extension ext = extensions.getExtension(oid);
+                Extension ext = extensions.getExtension(oid);
                 certBuilder.addExtension(oid, ext.isCritical(), ext.getParsedValue());
                 log.info("Copied extension from CSR: {} (critical={})", oid, ext.isCritical());
             }
@@ -579,7 +582,7 @@ public class CertificateGenerationService {
 
     private PKCS10CertificationRequest readCSR(Path infile) throws Exception {
         try (InputStream in = FileMessages.openInput(infile);
-                PEMParser pemParser = new PEMParser(new java.io.InputStreamReader(in))) {
+                PEMParser pemParser = new PEMParser(new InputStreamReader(in))) {
 
             Object obj = pemParser.readObject();
             if (obj instanceof PKCS10CertificationRequest) {
