@@ -32,6 +32,7 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Date;
 
+import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
@@ -195,7 +196,7 @@ public class KeyStoreManagementServiceTest {
         Date startDate = new Date(now);
         Date endDate = new Date(now + 365L * 24 * 60 * 60 * 1000);
 
-        org.bouncycastle.asn1.x500.X500Name dnName = new org.bouncycastle.asn1.x500.X500Name("CN=Test,O=Test,C=US");
+        X500Name dnName = new X500Name("CN=Test,O=Test,C=US");
         BigInteger certSerialNumber = BigInteger.valueOf(now);
 
         JcaX509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
