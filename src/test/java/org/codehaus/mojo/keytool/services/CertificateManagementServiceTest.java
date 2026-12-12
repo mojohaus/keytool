@@ -19,10 +19,11 @@ package org.codehaus.mojo.keytool.services;
  * under the License.
  */
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -53,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class CertificateManagementServiceTest {
 
     @TempDir
-    public File tempFolder;
+    public Path tempFolder;
 
     private CertificateManagementService service;
 
@@ -69,8 +70,8 @@ public class CertificateManagementServiceTest {
 
     @Test
     void importCertificate() throws Exception {
-        File keystoreFile = new File(tempFolder, "test.jks");
-        File certFile = createTestCertificateFile();
+        Path keystoreFile = tempFolder.resolve("test.jks");
+        Path certFile = createTestCertificateFile();
 
         char[] password = "changeit".toCharArray();
         String alias = "testcert";
@@ -78,10 +79,10 @@ public class CertificateManagementServiceTest {
         service.importCertificate(keystoreFile, "JKS", password, alias, certFile, false, null);
 
         // Verify keystore was created and contains the certificate
-        assertTrue(keystoreFile.exists(), "Keystore should exist");
+        assertTrue(Files.exists(keystoreFile), "Keystore should exist");
 
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
 
@@ -90,8 +91,8 @@ public class CertificateManagementServiceTest {
 
     @Test
     void importCertificateSkipIfExists() throws Exception {
-        File keystoreFile = new File(tempFolder, "test-skip.jks");
-        File certFile = createTestCertificateFile();
+        Path keystoreFile = tempFolder.resolve("test-skip.jks");
+        Path certFile = createTestCertificateFile();
 
         char[] password = "changeit".toCharArray();
         String alias = "testcert";
@@ -105,9 +106,9 @@ public class CertificateManagementServiceTest {
 
     @Test
     void exportCertificate() throws Exception {
-        File keystoreFile = new File(tempFolder, "export-test.jks");
-        File certFile = createTestCertificateFile();
-        File exportFile = new File(tempFolder, "exported.cer");
+        Path keystoreFile = tempFolder.resolve("export-test.jks");
+        Path certFile = createTestCertificateFile();
+        Path exportFile = tempFolder.resolve("exported.cer");
 
         char[] password = "changeit".toCharArray();
         String alias = "testcert";
@@ -118,14 +119,14 @@ public class CertificateManagementServiceTest {
         // Then export it
         service.exportCertificate(keystoreFile, "JKS", password, alias, exportFile);
 
-        assertTrue(exportFile.exists(), "Exported certificate should exist");
-        assertTrue(exportFile.length() > 0, "Exported certificate should not be empty");
+        assertTrue(Files.exists(exportFile), "Exported certificate should exist");
+        assertTrue(Files.size(exportFile) > 0, "Exported certificate should not be empty");
     }
 
     @Test
     void deleteAlias() throws Exception {
-        File keystoreFile = new File(tempFolder, "delete-test.jks");
-        File certFile = createTestCertificateFile();
+        Path keystoreFile = tempFolder.resolve("delete-test.jks");
+        Path certFile = createTestCertificateFile();
 
         char[] password = "changeit".toCharArray();
         String alias = "testcert";
@@ -135,7 +136,7 @@ public class CertificateManagementServiceTest {
 
         // Verify it exists
         KeyStore ks = KeyStore.getInstance("JKS");
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
         assertTrue(ks.containsAlias(alias), "Certificate should exist before deletion");
@@ -144,7 +145,7 @@ public class CertificateManagementServiceTest {
         service.deleteAlias(keystoreFile, "JKS", password, alias);
 
         // Verify it's gone
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             ks.load(fis, password);
         }
         assertFalse(ks.containsAlias(alias), "Certificate should not exist after deletion");
@@ -152,8 +153,8 @@ public class CertificateManagementServiceTest {
 
     @Test
     void importNonExistentCertificate() {
-        File keystoreFile = new File(tempFolder, "test.jks");
-        File certFile = new File(tempFolder, "nonexistent.cer");
+        Path keystoreFile = tempFolder.resolve("test.jks");
+        Path certFile = tempFolder.resolve("nonexistent.cer");
         assertThrows(
                 Exception.class,
                 () -> service.importCertificate(
@@ -166,7 +167,7 @@ public class CertificateManagementServiceTest {
         // 1. Generate a key pair
         // 2. Import a signed certificate to replace the self-signed certificate
 
-        File keystoreFile = new File(tempFolder, "keypair-test.jks");
+        Path keystoreFile = tempFolder.resolve("keypair-test.jks");
         char[] password = "changeit".toCharArray();
         String alias = "localhost";
 
@@ -197,13 +198,13 @@ public class CertificateManagementServiceTest {
         ks.setKeyEntry(alias, keyPair.getPrivate(), password, chain);
 
         // Save the keystore
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             ks.store(fos, password);
         }
 
         // Verify the keystore contains a key entry
         KeyStore verifyKs = KeyStore.getInstance("JKS");
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             verifyKs.load(fis, password);
         }
         assertTrue(verifyKs.isKeyEntry(alias), "Alias should be a key entry");
@@ -221,8 +222,8 @@ public class CertificateManagementServiceTest {
         X509Certificate signedCert = new JcaX509CertificateConverter().getCertificate(signedCertHolder);
 
         // Write signed certificate to file
-        File signedCertFile = new File(tempFolder, "signed-cert.pem");
-        try (FileOutputStream fos = new FileOutputStream(signedCertFile)) {
+        Path signedCertFile = tempFolder.resolve("signed-cert.pem");
+        try (OutputStream fos = Files.newOutputStream(signedCertFile)) {
             fos.write("-----BEGIN CERTIFICATE-----\n".getBytes());
             fos.write(Base64.getMimeEncoder()
                     .encodeToString(signedCert.getEncoded())
@@ -236,7 +237,7 @@ public class CertificateManagementServiceTest {
 
         // Step 4: Verify the certificate was replaced but the private key is still there
         KeyStore finalKs = KeyStore.getInstance("JKS");
-        try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
             finalKs.load(fis, password);
         }
 
@@ -257,8 +258,8 @@ public class CertificateManagementServiceTest {
     /**
      * Creates a simple self-signed test certificate file using Bouncy Castle.
      */
-    private File createTestCertificateFile() throws Exception {
-        File certFile = new File(tempFolder, "test-cert.cer");
+    private Path createTestCertificateFile() throws Exception {
+        Path certFile = tempFolder.resolve("test-cert.cer");
 
         // Generate a keypair
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
@@ -279,7 +280,7 @@ public class CertificateManagementServiceTest {
         X509Certificate cert = new JcaX509CertificateConverter().getCertificate(certHolder);
 
         // Write certificate to PEM file
-        try (FileOutputStream fos = new FileOutputStream(certFile)) {
+        try (OutputStream fos = Files.newOutputStream(certFile)) {
             fos.write("-----BEGIN CERTIFICATE-----\n".getBytes());
             fos.write(Base64.getMimeEncoder().encodeToString(cert.getEncoded()).getBytes());
             fos.write("\n-----END CERTIFICATE-----\n".getBytes());

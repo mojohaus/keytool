@@ -24,6 +24,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.codehaus.mojo.keytool.services.CertificateManagementService;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,10 +81,10 @@ public class DeleteAliasMojo extends AbstractKeyToolMojo {
 
             char[] password = storepass != null ? storepass.toCharArray() : null;
 
-            service.deleteAlias(keystore, storetype, password, alias);
+            service.deleteAlias(toPath(keystore), storetype, password, alias);
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to delete alias: " + e.getMessage(), e);
+            throw new MojoExecutionException("Failed to delete alias: " + FileMessages.describe(e), e);
         }
     }
 }

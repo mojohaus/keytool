@@ -23,6 +23,7 @@ import java.io.File;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.codehaus.mojo.keytool.services.KeyStoreManagementService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -218,10 +219,10 @@ public class ImportKeystoreMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.importKeystore(
-                    new File(srckeystore),
+                    new File(srckeystore).toPath(),
                     srcstoretype,
                     srcstorepass != null ? srcstorepass.toCharArray() : null,
-                    new File(destkeystore),
+                    new File(destkeystore).toPath(),
                     deststoretype,
                     deststorepass != null ? deststorepass.toCharArray() : null,
                     srcalias,
@@ -229,7 +230,7 @@ public class ImportKeystoreMojo extends AbstractKeyToolMojo {
                     srckeypass != null ? srckeypass.toCharArray() : null,
                     destkeypass != null ? destkeypass.toCharArray() : null);
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to import keystore", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to import keystore", e), e);
         }
     }
 }

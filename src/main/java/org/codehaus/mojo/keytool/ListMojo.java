@@ -23,6 +23,7 @@ import java.io.File;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.codehaus.mojo.keytool.services.KeyStoreManagementService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,10 +78,10 @@ public class ListMojo extends AbstractKeyToolMojo {
             char[] password = storepass != null ? storepass.toCharArray() : null;
 
             // Using injected service
-            service.listAliases(keystore, storetype, password, alias);
+            service.listAliases(toPath(keystore), storetype, password, alias);
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to list keystore: " + e.getMessage(), e);
+            throw new MojoExecutionException("Failed to list keystore: " + FileMessages.describe(e), e);
         }
     }
 }

@@ -25,6 +25,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.codehaus.mojo.keytool.services.CertificateGenerationService;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,7 +124,7 @@ public class GenerateKeyPairMojo extends AbstractKeyToolMojo {
             List<String> extensions = exts != null && !exts.isEmpty() ? exts : null;
 
             certGenService.generateKeyPair(
-                    keystore,
+                    toPath(keystore),
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
@@ -136,7 +137,7 @@ public class GenerateKeyPairMojo extends AbstractKeyToolMojo {
                     extensions);
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate key pair", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate key pair", e), e);
         }
     }
 }

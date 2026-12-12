@@ -17,10 +17,13 @@ package org.codehaus.mojo.keytool;
  */
 
 import java.io.File;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
 import org.apache.maven.plugin.AbstractMojo;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Parameter;
 
 /**
@@ -129,6 +132,21 @@ public abstract class AbstractKeyToolMojo extends AbstractMojo {
      */
     protected String getMessage(final String key, final Object arg1, final Object arg2) {
         return getMessage(key, new Object[] {arg1, arg2});
+    }
+
+    /**
+     * Converts a {@code File} parameter once, keeping {@code null}.
+     *
+     * @param file the parameter value, may be {@code null}
+     * @return the path of the file, or {@code null}
+     * @throws MojoExecutionException if the value is not a valid path
+     */
+    protected static Path toPath(final File file) throws MojoExecutionException {
+        try {
+            return file == null ? null : file.toPath();
+        } catch (InvalidPathException e) {
+            throw new MojoExecutionException("Invalid path: " + file, e);
+        }
     }
 
     /**

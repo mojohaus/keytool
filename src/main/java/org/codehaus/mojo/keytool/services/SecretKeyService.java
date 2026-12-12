@@ -24,9 +24,10 @@ import javax.crypto.SecretKey;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 
 import org.apache.maven.plugin.MojoExecutionException;
@@ -55,7 +56,7 @@ public class SecretKeyService {
      * @throws MojoExecutionException if operation fails
      */
     public void generateSecretKey(
-            File keystore,
+            Path keystore,
             String storetype,
             String storepass,
             String alias,
@@ -113,19 +114,19 @@ public class SecretKeyService {
             log.info("Secret key generation completed successfully");
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate secret key", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate secret key", e), e);
         }
     }
 
     /**
      * Loads an existing keystore or creates a new one.
      */
-    private KeyStore loadOrCreateKeyStore(File keystoreFile, String storeType, char[] storePassword) throws Exception {
+    private KeyStore loadOrCreateKeyStore(Path keystoreFile, String storeType, char[] storePassword) throws Exception {
         KeyStore ks = KeyStore.getInstance(storeType);
 
-        if (keystoreFile != null && keystoreFile.exists()) {
-            log.info("Loading existing keystore: {}", keystoreFile.getAbsolutePath());
-            try (FileInputStream fis = new FileInputStream(keystoreFile)) {
+        if (keystoreFile != null && Files.exists(keystoreFile)) {
+            log.info("Loading existing keystore: {}", keystoreFile.toAbsolutePath());
+            try (InputStream fis = FileMessages.openInput(keystoreFile)) {
                 ks.load(fis, storePassword);
             }
         } else {
@@ -133,8 +134,8 @@ public class SecretKeyService {
             ks.load(null, storePassword);
 
             // Create parent directories if necessary
-            if (keystoreFile != null && keystoreFile.getParentFile() != null) {
-                keystoreFile.getParentFile().mkdirs();
+            if (keystoreFile != null && keystoreFile.getParent() != null) {
+                Files.createDirectories(keystoreFile.getParent());
             }
         }
 
@@ -144,13 +145,13 @@ public class SecretKeyService {
     /**
      * Saves the keystore to file.
      */
-    private void saveKeyStore(KeyStore ks, File keystoreFile, char[] storePassword) throws Exception {
+    private void saveKeyStore(KeyStore ks, Path keystoreFile, char[] storePassword) throws Exception {
         if (keystoreFile == null) {
             throw new IllegalArgumentException("Keystore file cannot be null");
         }
 
-        log.info("Saving keystore to: {}", keystoreFile.getAbsolutePath());
-        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+        log.info("Saving keystore to: {}", keystoreFile.toAbsolutePath());
+        try (OutputStream fos = Files.newOutputStream(keystoreFile)) {
             ks.store(fos, storePassword);
         }
     }

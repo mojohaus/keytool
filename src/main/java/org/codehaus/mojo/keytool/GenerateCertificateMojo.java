@@ -9,6 +9,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.codehaus.mojo.keytool.services.CertificateGenerationService;
+import org.codehaus.mojo.keytool.services.FileMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -110,13 +111,13 @@ public class GenerateCertificateMojo extends AbstractKeyToolMojo {
         try {
             int validityInt = Integer.parseInt(validity != null ? validity : "90");
             certGenService.generateCertificate(
-                    keystore,
+                    toPath(keystore),
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     keypass != null ? keypass.toCharArray() : null,
-                    infile,
-                    outfile,
+                    toPath(infile),
+                    toPath(outfile),
                     dname,
                     validityInt,
                     sigalg,
@@ -124,7 +125,7 @@ public class GenerateCertificateMojo extends AbstractKeyToolMojo {
                     exts != null && !exts.isEmpty() ? exts : null);
 
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to generate certificate", e);
+            throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate", e), e);
         }
     }
 }

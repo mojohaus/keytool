@@ -101,6 +101,6 @@ public class GenerateSecretKeyMojo extends AbstractKeyToolMojo {
             return;
         }
 
-        secretKeyService.generateSecretKey(keystore, storetype, storepass, alias, keyalg, keysize, keypass);
+        secretKeyService.generateSecretKey(toPath(keystore), storetype, storepass, alias, keyalg, keysize, keypass);
     }
 }
