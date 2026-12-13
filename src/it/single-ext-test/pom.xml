@@ -47,7 +47,9 @@
           <keypass>secret</keypass>
           <storepass>secret</storepass>
           <alias>test-alias</alias>
-          <ext>san=dns:example.com</ext>
+          <exts>
+            <ext>san=dns:example.com</ext>
+          </exts>
           <verbose>true</verbose>
         </configuration>
       </plugin>

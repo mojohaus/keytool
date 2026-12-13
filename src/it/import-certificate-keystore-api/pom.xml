@@ -31,7 +31,6 @@
               <alias>imported-cert</alias>
               <file>${project.basedir}/testcert.cer</file>
               <noprompt>true</noprompt>
-              <useKeyStoreAPI>true</useKeyStoreAPI>
               <verbose>true</verbose>
             </configuration>
           </execution>

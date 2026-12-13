@@ -32,7 +32,6 @@
               <alias>test-cert</alias>
               <file>${project.basedir}/testcert.cer</file>
               <noprompt>true</noprompt>
-              <useKeyStoreAPI>true</useKeyStoreAPI>
               <verbose>true</verbose>
             </configuration>
           </execution>
@@ -50,7 +49,6 @@
               <alias>test-cert</alias>
               <file>${project.basedir}/testcert.cer</file>
               <noprompt>true</noprompt>
-              <useKeyStoreAPI>true</useKeyStoreAPI>
               <skipIfAliasExists>true</skipIfAliasExists>
               <verbose>true</verbose>
             </configuration>
