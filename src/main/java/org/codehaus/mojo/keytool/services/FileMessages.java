@@ -1,5 +1,6 @@
 package org.codehaus.mojo.keytool.services;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AccessDeniedException;
@@ -7,9 +8,12 @@ import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
+
+import org.apache.maven.plugin.MojoExecutionException;
 
 /**
  * Messages for failures that involve a file. For internal use by the plugin.
@@ -17,6 +21,21 @@ import java.nio.file.Path;
 public final class FileMessages {
 
     private FileMessages() {}
+
+    /**
+     * Converts a {@code File} parameter once, keeping {@code null}.
+     *
+     * @param file the parameter value, may be {@code null}
+     * @return the path of the file, or {@code null}
+     * @throws MojoExecutionException if the value is not a valid path
+     */
+    static Path toPath(final File file) throws MojoExecutionException {
+        try {
+            return file == null ? null : file.toPath();
+        } catch (InvalidPathException e) {
+            throw new MojoExecutionException("Invalid path: " + file, e);
+        }
+    }
 
     /**
      * Describes a failure for the user: the file and the reason when a {@link FileSystemException} is the failure or

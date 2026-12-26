@@ -97,7 +97,7 @@ public class ChangeAliasMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.changeAlias(
-                    toPath(keystore),
+                    keystore,
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,

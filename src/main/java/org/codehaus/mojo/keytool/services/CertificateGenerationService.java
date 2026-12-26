@@ -23,6 +23,7 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 import javax.security.auth.x500.X500Principal;
 
+import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -93,7 +94,7 @@ public class CertificateGenerationService {
      * Generate a key pair and self-signed certificate.
      */
     public void generateKeyPair(
-            Path keystore,
+            File keystore,
             String storetype,
             char[] storepass,
             String alias,
@@ -105,6 +106,7 @@ public class CertificateGenerationService {
             char[] keypass,
             List<String> exts)
             throws MojoExecutionException {
+        Path keystorePath = FileMessages.toPath(keystore);
 
         try {
             ensureBouncyCastleProvider();
@@ -121,14 +123,14 @@ public class CertificateGenerationService {
             log.info("Generated self-signed certificate for: {}", dname);
 
             // Load or create keystore and store the key pair
-            KeyStore ks = loadOrCreateKeyStore(keystore, storetype, storepass);
+            KeyStore ks = loadOrCreateKeyStore(keystorePath, storetype, storepass);
             Certificate[] chain = new Certificate[] {cert};
             // In keytool, if -keypass is not specified, it defaults to -storepass; JKS refuses a null password
             ks.setKeyEntry(alias, keyPair.getPrivate(), keypass != null ? keypass : storepass, chain);
             log.info("Stored key pair with alias: {}", alias);
 
             // Save keystore
-            saveKeyStore(ks, keystore, storepass);
+            saveKeyStore(ks, keystorePath, storepass);
             log.info("Key pair generation completed successfully");
 
         } catch (Exception e) {
@@ -140,22 +142,24 @@ public class CertificateGenerationService {
      * Generate certificate request (CSR).
      */
     public void generateCertificateRequest(
-            Path keystore,
+            File keystore,
             String storetype,
             char[] storepass,
             String alias,
             char[] keypass,
             String dname,
             String sigalg,
-            Path outputFile,
+            File outputFile,
             List<String> exts)
             throws MojoExecutionException {
+        Path keystorePath = FileMessages.toPath(keystore);
+        Path outputFilePath = FileMessages.toPath(outputFile);
 
         try {
             ensureBouncyCastleProvider();
 
             // Load keystore and retrieve key/certificate
-            KeyStore ks = loadKeyStore(keystore, storetype, storepass);
+            KeyStore ks = loadKeyStore(keystorePath, storetype, storepass);
             PrivateKey privateKey = getPrivateKey(ks, alias, keypass != null ? keypass : storepass);
             Certificate cert = getCertificate(ks, alias);
             PublicKey publicKey = cert.getPublicKey();
@@ -174,8 +178,8 @@ public class CertificateGenerationService {
             ContentSigner signer = new JcaContentSignerBuilder(signatureAlg).build(privateKey);
             PKCS10CertificationRequest csr = csrBuilder.build(signer);
 
-            writePEMObject(outputFile, csr);
-            log.info("Certificate request written to: {}", outputFile.toAbsolutePath());
+            writePEMObject(outputFilePath, csr);
+            log.info("Certificate request written to: {}", outputFilePath.toAbsolutePath());
 
         } catch (Exception e) {
             throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate request", e), e);
@@ -186,30 +190,33 @@ public class CertificateGenerationService {
      * Generate certificate from a certificate request.
      */
     public void generateCertificate(
-            Path keystore,
+            File keystore,
             String storetype,
             char[] storepass,
             String alias,
             char[] keypass,
-            Path infile,
-            Path outfile,
+            File infile,
+            File outfile,
             String dname,
             int validity,
             String sigalg,
             boolean rfc,
             List<String> exts)
             throws MojoExecutionException {
+        Path keystorePath = FileMessages.toPath(keystore);
+        Path infilePath = FileMessages.toPath(infile);
+        Path outfilePath = FileMessages.toPath(outfile);
 
         try {
             ensureBouncyCastleProvider();
 
             // Load keystore and signing credentials
-            KeyStore ks = loadKeyStore(keystore, storetype, storepass);
+            KeyStore ks = loadKeyStore(keystorePath, storetype, storepass);
             PrivateKey signingKey = getPrivateKey(ks, alias, keypass != null ? keypass : storepass);
             Certificate signerCert = getCertificate(ks, alias);
 
             // Parse CSR
-            PKCS10CertificationRequest csr = readCSR(infile);
+            PKCS10CertificationRequest csr = readCSR(infilePath);
             X500Name subject = csr.getSubject();
             log.info("DName from CSR: {}", subject);
 
@@ -223,8 +230,8 @@ public class CertificateGenerationService {
             log.info("Generated certificate for: {}", subject);
 
             // Write certificate
-            writeCertificate(outfile, certificate, rfc);
-            log.info("Certificate written to: {}", outfile.toAbsolutePath());
+            writeCertificate(outfilePath, certificate, rfc);
+            log.info("Certificate written to: {}", outfilePath.toAbsolutePath());
 
         } catch (Exception e) {
             throw new MojoExecutionException(FileMessages.detail("Failed to generate certificate", e), e);

@@ -97,7 +97,7 @@ public class ChangeKeyPasswordMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.changeKeyPassword(
-                    toPath(keystore),
+                    keystore,
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,

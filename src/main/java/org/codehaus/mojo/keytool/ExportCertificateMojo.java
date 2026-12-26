@@ -19,7 +19,6 @@ package org.codehaus.mojo.keytool;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.nio.file.Path;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -96,9 +95,9 @@ public class ExportCertificateMojo extends AbstractKeyToolMojo {
             }
 
             char[] password = storepass != null ? storepass.toCharArray() : null;
-            Path outputFile = new File(file).toPath();
+            File outputFile = new File(file);
 
-            service.exportCertificate(toPath(keystore), storetype, password, alias, outputFile);
+            service.exportCertificate(keystore, storetype, password, alias, outputFile);
 
         } catch (Exception e) {
             throw new MojoExecutionException("Failed to export certificate: " + FileMessages.describe(e), e);
