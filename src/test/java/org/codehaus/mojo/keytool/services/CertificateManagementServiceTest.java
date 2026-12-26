@@ -76,7 +76,7 @@ public class CertificateManagementServiceTest {
         char[] password = "changeit".toCharArray();
         String alias = "testcert";
 
-        service.importCertificate(keystoreFile, "JKS", password, alias, certFile, false, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), false, null);
 
         // Verify keystore was created and contains the certificate
         assertTrue(Files.exists(keystoreFile), "Keystore should exist");
@@ -98,10 +98,10 @@ public class CertificateManagementServiceTest {
         String alias = "testcert";
 
         // First import
-        service.importCertificate(keystoreFile, "JKS", password, alias, certFile, false, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), false, null);
 
         // Second import with skipIfExists=true
-        service.importCertificate(keystoreFile, "JKS", password, alias, certFile, true, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), true, null);
     }
 
     @Test
@@ -114,10 +114,10 @@ public class CertificateManagementServiceTest {
         String alias = "testcert";
 
         // First import a certificate
-        service.importCertificate(keystoreFile, "JKS", password, alias, certFile, false, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), false, null);
 
         // Then export it
-        service.exportCertificate(keystoreFile, "JKS", password, alias, exportFile);
+        service.exportCertificate(keystoreFile.toFile(), "JKS", password, alias, exportFile.toFile());
 
         assertTrue(Files.exists(exportFile), "Exported certificate should exist");
         assertTrue(Files.size(exportFile) > 0, "Exported certificate should not be empty");
@@ -132,7 +132,7 @@ public class CertificateManagementServiceTest {
         String alias = "testcert";
 
         // First import a certificate
-        service.importCertificate(keystoreFile, "JKS", password, alias, certFile, false, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), false, null);
 
         // Verify it exists
         KeyStore ks = KeyStore.getInstance("JKS");
@@ -142,7 +142,7 @@ public class CertificateManagementServiceTest {
         assertTrue(ks.containsAlias(alias), "Certificate should exist before deletion");
 
         // Delete the alias
-        service.deleteAlias(keystoreFile, "JKS", password, alias);
+        service.deleteAlias(keystoreFile.toFile(), "JKS", password, alias);
 
         // Verify it's gone
         try (InputStream fis = Files.newInputStream(keystoreFile)) {
@@ -158,7 +158,13 @@ public class CertificateManagementServiceTest {
         assertThrows(
                 Exception.class,
                 () -> service.importCertificate(
-                        keystoreFile, "JKS", "changeit".toCharArray(), "test", certFile, false, null));
+                        keystoreFile.toFile(),
+                        "JKS",
+                        "changeit".toCharArray(),
+                        "test",
+                        certFile.toFile(),
+                        false,
+                        null));
     }
 
     @Test
@@ -233,7 +239,7 @@ public class CertificateManagementServiceTest {
 
         // Step 3: Import the signed certificate as a certificate reply
         // This should replace the certificate in the key pair without affecting the private key
-        service.importCertificate(keystoreFile, "JKS", password, alias, signedCertFile, false, null);
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, signedCertFile.toFile(), false, null);
 
         // Step 4: Verify the certificate was replaced but the private key is still there
         KeyStore finalKs = KeyStore.getInstance("JKS");

@@ -70,7 +70,7 @@ public class KeyStoreManagementServiceTest {
         Path keystoreFile = createTestKeyStore();
         char[] password = "changeit".toCharArray();
 
-        service.listAliases(keystoreFile, "JKS", password, null);
+        service.listAliases(keystoreFile.toFile(), "JKS", password, null);
     }
 
     @Test
@@ -81,7 +81,7 @@ public class KeyStoreManagementServiceTest {
         String oldAlias = "testkey";
         String newAlias = "newkey";
 
-        service.changeAlias(keystoreFile, "JKS", password, oldAlias, newAlias, password);
+        service.changeAlias(keystoreFile.toFile(), "JKS", password, oldAlias, newAlias, password);
 
         // Verify alias was changed
         KeyStore ks = KeyStore.getInstance("JKS");
@@ -102,7 +102,7 @@ public class KeyStoreManagementServiceTest {
 
         String alias = "testkey";
 
-        service.changeKeyPassword(keystoreFile, "JKS", storePassword, alias, oldKeyPassword, newKeyPassword);
+        service.changeKeyPassword(keystoreFile.toFile(), "JKS", storePassword, alias, oldKeyPassword, newKeyPassword);
 
         // Verify we can access the key with new password
         KeyStore ks = KeyStore.getInstance("JKS");
@@ -119,7 +119,7 @@ public class KeyStoreManagementServiceTest {
         char[] oldPassword = "changeit".toCharArray();
         char[] newPassword = "newstorepass".toCharArray();
 
-        service.changeStorePassword(keystoreFile, "JKS", oldPassword, newPassword);
+        service.changeStorePassword(keystoreFile.toFile(), "JKS", oldPassword, newPassword);
 
         // Verify we can load keystore with new password
         KeyStore ks = KeyStore.getInstance("JKS");
@@ -138,7 +138,16 @@ public class KeyStoreManagementServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.importKeystore(
-                sourceKeystoreFile, "JKS", password, destKeystoreFile, "JKS", password, null, null, password, password);
+                sourceKeystoreFile.toFile(),
+                "JKS",
+                password,
+                destKeystoreFile.toFile(),
+                "JKS",
+                password,
+                null,
+                null,
+                password,
+                password);
 
         // Verify destination keystore exists and contains the entry
         assertTrue(Files.exists(destKeystoreFile), "Destination keystore should exist");
@@ -155,7 +164,7 @@ public class KeyStoreManagementServiceTest {
     void listAliasesWithWrongPassword() throws Exception {
         Path keystoreFile = createTestKeyStore();
         char[] wrongPassword = "wrongpass".toCharArray();
-        assertThrows(Exception.class, () -> service.listAliases(keystoreFile, "JKS", wrongPassword, null));
+        assertThrows(Exception.class, () -> service.listAliases(keystoreFile.toFile(), "JKS", wrongPassword, null));
     }
 
     /**

@@ -78,7 +78,7 @@ public class ListMojo extends AbstractKeyToolMojo {
             char[] password = storepass != null ? storepass.toCharArray() : null;
 
             // Using injected service
-            service.listAliases(toPath(keystore), storetype, password, alias);
+            service.listAliases(keystore, storetype, password, alias);
 
         } catch (Exception e) {
             throw new MojoExecutionException("Failed to list keystore: " + FileMessages.describe(e), e);

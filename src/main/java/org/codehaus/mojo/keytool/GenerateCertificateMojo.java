@@ -111,13 +111,13 @@ public class GenerateCertificateMojo extends AbstractKeyToolMojo {
         try {
             int validityInt = Integer.parseInt(validity != null ? validity : "90");
             certGenService.generateCertificate(
-                    toPath(keystore),
+                    keystore,
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     keypass != null ? keypass.toCharArray() : null,
-                    toPath(infile),
-                    toPath(outfile),
+                    infile,
+                    outfile,
                     dname,
                     validityInt,
                     sigalg,

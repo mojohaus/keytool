@@ -64,7 +64,7 @@ public class PrintServiceTest {
 
         // Generate keypair
         certGenService.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "testkey",
@@ -89,7 +89,7 @@ public class PrintServiceTest {
         }
 
         // Print certificate
-        printService.printCertificate(certFile, null, null, false);
+        printService.printCertificate(certFile.toFile(), null, null, false);
     }
 
     @Test
@@ -111,7 +111,7 @@ public class PrintServiceTest {
 
         // Generate keypair and CSR
         certGenService.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "csrkey",
@@ -124,18 +124,18 @@ public class PrintServiceTest {
                 null);
 
         certGenService.generateCertificateRequest(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "csrkey",
                 password,
                 "CN=CSR Print Test,O=Test,C=US",
                 "SHA256WithRSA",
-                csrFile,
+                csrFile.toFile(),
                 null);
 
         // Print CSR
-        printService.printCertificateRequest(csrFile);
+        printService.printCertificateRequest(csrFile.toFile());
     }
 
     @Test
@@ -148,7 +148,7 @@ public class PrintServiceTest {
         char[] password = "changeit".toCharArray();
 
         certGenService.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "crlkey",
@@ -168,7 +168,7 @@ public class PrintServiceTest {
 
         try {
             // Print CRL (may fail on parsing dummy data, but should attempt)
-            printService.printCRLFile(crlFile);
+            printService.printCRLFile(crlFile.toFile());
         } catch (Exception e) {
             // Expected with dummy CRL data
             // Verify that attempt was made to read the file
@@ -179,19 +179,19 @@ public class PrintServiceTest {
     @Test
     void printCertificateNonExistentFile() {
         Path nonExistent = tempFolder.resolve("nonexistent.pem");
-        assertThrows(Exception.class, () -> printService.printCertificate(nonExistent, null, null, false));
+        assertThrows(Exception.class, () -> printService.printCertificate(nonExistent.toFile(), null, null, false));
     }
 
     @Test
     void printCertificateRequestNonExistentFile() {
         Path nonExistent = tempFolder.resolve("nonexistent.csr");
-        assertThrows(Exception.class, () -> printService.printCertificateRequest(nonExistent));
+        assertThrows(Exception.class, () -> printService.printCertificateRequest(nonExistent.toFile()));
     }
 
     @Test
     void printCRLFileNonExistent() {
         Path nonExistent = tempFolder.resolve("nonexistent.crl");
-        assertThrows(Exception.class, () -> printService.printCRLFile(nonExistent));
+        assertThrows(Exception.class, () -> printService.printCRLFile(nonExistent.toFile()));
     }
 
     @Test

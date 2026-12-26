@@ -24,6 +24,7 @@ import javax.crypto.SecretKey;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -56,7 +57,7 @@ public class SecretKeyService {
      * @throws MojoExecutionException if operation fails
      */
     public void generateSecretKey(
-            Path keystore,
+            File keystore,
             String storetype,
             String storepass,
             String alias,
@@ -64,6 +65,7 @@ public class SecretKeyService {
             String keysize,
             String keypass)
             throws MojoExecutionException {
+        Path keystorePath = FileMessages.toPath(keystore);
 
         try {
             // Default values
@@ -72,7 +74,7 @@ public class SecretKeyService {
             char[] keyPassword = keypass != null ? keypass.toCharArray() : storePassword;
 
             // Load or create keystore
-            KeyStore ks = loadOrCreateKeyStore(keystore, effectiveStoreType, storePassword);
+            KeyStore ks = loadOrCreateKeyStore(keystorePath, effectiveStoreType, storePassword);
 
             // Validate algorithm
             if (keyalg == null || keyalg.trim().isEmpty()) {
@@ -109,7 +111,7 @@ public class SecretKeyService {
             log.info("Secret key stored with alias: {}", alias);
 
             // Save keystore
-            saveKeyStore(ks, keystore, storePassword);
+            saveKeyStore(ks, keystorePath, storePassword);
 
             log.info("Secret key generation completed successfully");
 

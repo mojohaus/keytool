@@ -124,7 +124,7 @@ public class GenerateKeyPairMojo extends AbstractKeyToolMojo {
             List<String> extensions = exts != null && !exts.isEmpty() ? exts : null;
 
             certGenService.generateKeyPair(
-                    toPath(keystore),
+                    keystore,
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,

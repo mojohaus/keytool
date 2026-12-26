@@ -20,7 +20,6 @@ import javax.inject.Inject;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.nio.file.Path;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -146,16 +145,15 @@ public class ImportCertificateMojo extends AbstractKeyToolMojo {
                 throw new MojoExecutionException("Alias is required");
             }
 
-            Path certFile = new File(file).toPath();
-            if (!Files.exists(certFile)) {
+            File certFile = new File(file);
+            if (!Files.exists(certFile.toPath())) {
                 throw new MojoExecutionException("Certificate file does not exist: " + certFile);
             }
 
             char[] password = storepass != null ? storepass.toCharArray() : null;
             char[] keyPassword = keypass != null ? keypass.toCharArray() : null;
 
-            service.importCertificate(
-                    toPath(keystore), storetype, password, alias, certFile, skipIfAliasExists, keyPassword);
+            service.importCertificate(keystore, storetype, password, alias, certFile, skipIfAliasExists, keyPassword);
 
         } catch (Exception e) {
             throw new MojoExecutionException("Failed to import certificate: " + FileMessages.describe(e), e);

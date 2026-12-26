@@ -22,6 +22,7 @@ package org.codehaus.mojo.keytool.services;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -73,23 +74,25 @@ public class CertificateManagementService {
      * @throws CertificateException if certificate is invalid
      */
     public void importCertificate(
-            Path keystoreFile,
+            File keystoreFile,
             String keystoreType,
             char[] keystorePassword,
             String alias,
-            Path certificateFile,
+            File certificateFile,
             boolean skipIfAliasExists,
             char[] keyPassword)
             throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {
+        Path keystoreFilePath = keystoreFile == null ? null : keystoreFile.toPath();
+        Path certificateFilePath = certificateFile == null ? null : certificateFile.toPath();
 
-        KeyStore keystore = loadOrCreateKeyStore(keystoreFile, keystoreType, keystorePassword);
+        KeyStore keystore = loadOrCreateKeyStore(keystoreFilePath, keystoreType, keystorePassword);
 
         if (skipIfAliasExists && keystore.containsAlias(alias)) {
             log.info("Certificate alias '{}' already exists in keystore. Skipping import.", alias);
             return;
         }
 
-        Certificate certificate = loadCertificate(certificateFile);
+        Certificate certificate = loadCertificate(certificateFilePath);
 
         // Check if the alias contains a key entry (private key + certificate chain)
         if (keystore.containsAlias(alias) && keystore.isKeyEntry(alias)) {
@@ -108,7 +111,7 @@ public class CertificateManagementService {
 
                 // Replace the key entry with the new certificate chain
                 keystore.setKeyEntry(alias, key, actualKeyPassword, newChain);
-                saveKeyStore(keystore, keystoreFile, keystorePassword);
+                saveKeyStore(keystore, keystoreFilePath, keystorePassword);
 
                 log.info("Certificate reply was imported for key pair alias '{}'", alias);
             } catch (UnrecoverableKeyException e) {
@@ -120,7 +123,7 @@ public class CertificateManagementService {
         } else {
             // This is a trusted certificate entry
             keystore.setCertificateEntry(alias, certificate);
-            saveKeyStore(keystore, keystoreFile, keystorePassword);
+            saveKeyStore(keystore, keystoreFilePath, keystorePassword);
 
             log.info("Certificate was added to keystore");
         }
@@ -137,10 +140,12 @@ public class CertificateManagementService {
      * @throws Exception if operation fails
      */
     public void exportCertificate(
-            Path keystoreFile, String keystoreType, char[] keystorePassword, String alias, Path outputFile)
+            File keystoreFile, String keystoreType, char[] keystorePassword, String alias, File outputFile)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
+        Path outputFilePath = FileMessages.toPath(outputFile);
 
-        KeyStore keystore = loadOrCreateKeyStore(keystoreFile, keystoreType, keystorePassword);
+        KeyStore keystore = loadOrCreateKeyStore(keystoreFilePath, keystoreType, keystorePassword);
 
         if (!keystore.containsAlias(alias)) {
             throw new KeyStoreException("Alias '" + alias + "' does not exist in keystore");
@@ -151,16 +156,16 @@ public class CertificateManagementService {
             throw new KeyStoreException("No certificate found for alias: " + alias);
         }
 
-        Path parentDir = outputFile.getParent();
+        Path parentDir = outputFilePath.getParent();
         if (parentDir != null && !Files.exists(parentDir)) {
             Files.createDirectories(parentDir);
         }
 
-        try (OutputStream fos = Files.newOutputStream(outputFile)) {
+        try (OutputStream fos = Files.newOutputStream(outputFilePath)) {
             fos.write(cert.getEncoded());
         }
 
-        log.info("Certificate exported to: {}", outputFile.toAbsolutePath());
+        log.info("Certificate exported to: {}", outputFilePath.toAbsolutePath());
     }
 
     /**
@@ -172,10 +177,11 @@ public class CertificateManagementService {
      * @param alias alias to delete
      * @throws Exception if operation fails
      */
-    public void deleteAlias(Path keystoreFile, String keystoreType, char[] keystorePassword, String alias)
+    public void deleteAlias(File keystoreFile, String keystoreType, char[] keystorePassword, String alias)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
 
-        KeyStore keystore = loadOrCreateKeyStore(keystoreFile, keystoreType, keystorePassword);
+        KeyStore keystore = loadOrCreateKeyStore(keystoreFilePath, keystoreType, keystorePassword);
 
         if (!keystore.containsAlias(alias)) {
             log.warn("Alias '{}' does not exist in keystore", alias);
@@ -183,7 +189,7 @@ public class CertificateManagementService {
         }
 
         keystore.deleteEntry(alias);
-        saveKeyStore(keystore, keystoreFile, keystorePassword);
+        saveKeyStore(keystore, keystoreFilePath, keystorePassword);
 
         log.info("Deleted alias: {}", alias);
     }

@@ -58,7 +58,7 @@ public class SecretKeyServiceTest {
         String password = "changeit";
 
         service.generateSecretKey(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JCEKS", // JCEKS supports secret keys
                 password,
                 "secretkey",
@@ -86,7 +86,7 @@ public class SecretKeyServiceTest {
         Path keystoreFile = tempFolder.resolve("secret-des.jks");
         String password = "changeit";
 
-        service.generateSecretKey(keystoreFile, "JCEKS", password, "deskey", "DES", "56", "keypass");
+        service.generateSecretKey(keystoreFile.toFile(), "JCEKS", password, "deskey", "DES", "56", "keypass");
 
         // Verify keystore was created
         assertTrue(Files.exists(keystoreFile), "Keystore should exist");
@@ -108,7 +108,7 @@ public class SecretKeyServiceTest {
         Path keystoreFile = tempFolder.resolve("secret-3des.jks");
         String password = "changeit";
 
-        service.generateSecretKey(keystoreFile, "JCEKS", password, "3deskey", "DESede", "168", "keypass");
+        service.generateSecretKey(keystoreFile.toFile(), "JCEKS", password, "3deskey", "DESede", "168", "keypass");
 
         // Verify keystore was created
         assertTrue(Files.exists(keystoreFile), "Keystore should exist");
@@ -132,7 +132,7 @@ public class SecretKeyServiceTest {
         assertThrows(
                 Exception.class,
                 () -> service.generateSecretKey(
-                        keystoreFile, "JCEKS", password, "key", "INVALID_ALGORITHM", "128", "keypass"));
+                        keystoreFile.toFile(), "JCEKS", password, "key", "INVALID_ALGORITHM", "128", "keypass"));
     }
 
     @Test
@@ -141,10 +141,10 @@ public class SecretKeyServiceTest {
         String password = "changeit";
 
         // Generate first key
-        service.generateSecretKey(keystoreFile, "JCEKS", password, "key1", "AES", "128", "keypass");
+        service.generateSecretKey(keystoreFile.toFile(), "JCEKS", password, "key1", "AES", "128", "keypass");
 
         // Generate second key in same keystore
-        service.generateSecretKey(keystoreFile, "JCEKS", password, "key2", "AES", "256", "keypass");
+        service.generateSecretKey(keystoreFile.toFile(), "JCEKS", password, "key2", "AES", "256", "keypass");
 
         // Verify both keys exist
         KeyStore ks = KeyStore.getInstance("JCEKS");

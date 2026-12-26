@@ -18,7 +18,6 @@ package org.codehaus.mojo.keytool;
 
 import java.io.File;
 import java.lang.reflect.Field;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -41,7 +40,7 @@ class DeleteAliasMojoTest {
         final List<String> deletedAliases = new ArrayList<>();
 
         @Override
-        public void deleteAlias(Path keystoreFile, String keystoreType, char[] keystorePassword, String alias) {
+        public void deleteAlias(File keystoreFile, String keystoreType, char[] keystorePassword, String alias) {
             deletedAliases.add(alias);
         }
     }

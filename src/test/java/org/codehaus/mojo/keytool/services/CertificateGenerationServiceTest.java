@@ -61,7 +61,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "testkey",
@@ -93,7 +93,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "testkey",
@@ -118,7 +118,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "dsakey",
@@ -148,7 +148,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "extkey",
@@ -194,7 +194,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "csrkey",
@@ -208,14 +208,14 @@ public class CertificateGenerationServiceTest {
 
         // Generate CSR
         service.generateCertificateRequest(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "csrkey",
                 password,
                 "CN=CSR Test,O=Test,C=US",
                 "SHA256WithRSA",
-                csrFile,
+                csrFile.toFile(),
                 null);
 
         // Verify CSR file was created
@@ -236,7 +236,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "certkey",
@@ -249,25 +249,25 @@ public class CertificateGenerationServiceTest {
                 null);
 
         service.generateCertificateRequest(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "certkey",
                 password,
                 "CN=Cert Test,O=Test,C=US",
                 "SHA256WithRSA",
-                csrFile,
+                csrFile.toFile(),
                 null);
 
         // Generate certificate from CSR
         service.generateCertificate(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "certkey",
                 password,
-                csrFile,
-                certFile,
+                csrFile.toFile(),
+                certFile.toFile(),
                 "CN=Cert Test,O=Test,C=US",
                 30,
                 "SHA256WithRSA",
@@ -286,7 +286,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "certkey",
@@ -301,13 +301,13 @@ public class CertificateGenerationServiceTest {
         Exception e = assertThrows(
                 Exception.class,
                 () -> service.generateCertificate(
-                        keystoreFile,
+                        keystoreFile.toFile(),
                         "JKS",
                         password,
                         "certkey",
                         password,
-                        missingCsr,
-                        tempFolder.resolve("out.cer"),
+                        missingCsr.toFile(),
+                        tempFolder.resolve("out.cer").toFile(),
                         "CN=Cert Test,O=Test,C=US",
                         30,
                         "SHA256WithRSA",
@@ -322,7 +322,7 @@ public class CertificateGenerationServiceTest {
         char[] password = "changeit".toCharArray();
 
         service.generateKeyPair(
-                keystoreFile,
+                keystoreFile.toFile(),
                 "JKS",
                 password,
                 "certkey",
@@ -337,13 +337,13 @@ public class CertificateGenerationServiceTest {
         Exception e = assertThrows(
                 Exception.class,
                 () -> service.generateCertificate(
-                        keystoreFile,
+                        keystoreFile.toFile(),
                         "JKS",
                         password,
                         "certkey",
                         password,
-                        tempFolder,
-                        tempFolder.resolve("out.cer"),
+                        tempFolder.toFile(),
+                        tempFolder.resolve("out.cer").toFile(),
                         "CN=Cert Test,O=Test,C=US",
                         30,
                         "SHA256WithRSA",
@@ -360,7 +360,17 @@ public class CertificateGenerationServiceTest {
         try {
             // RSA key size too small (may or may not throw depending on provider)
             service.generateKeyPair(
-                    keystoreFile, "JKS", password, "key", "RSA", 512, "SHA256WithRSA", "CN=Test", 90, password, null);
+                    keystoreFile.toFile(),
+                    "JKS",
+                    password,
+                    "key",
+                    "RSA",
+                    512,
+                    "SHA256WithRSA",
+                    "CN=Test",
+                    90,
+                    password,
+                    null);
             // If it doesn't throw, that's also acceptable (some providers allow it)
         } catch (Exception e) {
             assertTrue(
@@ -384,14 +394,14 @@ public class CertificateGenerationServiceTest {
                 () ->
                         // Try to generate CSR for non-existent alias
                         service.generateCertificateRequest(
-                                keystoreFile,
+                                keystoreFile.toFile(),
                                 "JKS",
                                 password,
                                 "nonexistent",
                                 password,
                                 "CN=Test",
                                 "SHA256WithRSA",
-                                csrFile,
+                                csrFile.toFile(),
                                 null));
     }
 }

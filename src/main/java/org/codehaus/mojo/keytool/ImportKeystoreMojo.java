@@ -219,10 +219,10 @@ public class ImportKeystoreMojo extends AbstractKeyToolMojo {
         try {
             // Using injected service
             service.importKeystore(
-                    new File(srckeystore).toPath(),
+                    new File(srckeystore),
                     srcstoretype,
                     srcstorepass != null ? srcstorepass.toCharArray() : null,
-                    new File(destkeystore).toPath(),
+                    new File(destkeystore),
                     deststoretype,
                     deststorepass != null ? deststorepass.toCharArray() : null,
                     srcalias,

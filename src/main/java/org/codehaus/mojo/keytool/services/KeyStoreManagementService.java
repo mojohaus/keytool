@@ -22,6 +22,7 @@ package org.codehaus.mojo.keytool.services;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -51,10 +52,11 @@ public class KeyStoreManagementService {
     /**
      * List all aliases in a keystore.
      */
-    public void listAliases(Path keystoreFile, String keystoreType, char[] password, String specificAlias)
+    public void listAliases(File keystoreFile, String keystoreType, char[] password, String specificAlias)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
 
-        KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, password);
+        KeyStore keystore = loadKeyStore(keystoreFilePath, keystoreType, password);
 
         if (specificAlias != null && !specificAlias.isEmpty()) {
             listSingleAlias(keystore, specificAlias);
@@ -67,15 +69,16 @@ public class KeyStoreManagementService {
      * Change alias name.
      */
     public void changeAlias(
-            Path keystoreFile,
+            File keystoreFile,
             String keystoreType,
             char[] storePassword,
             String alias,
             String destAlias,
             char[] keyPassword)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
 
-        KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, storePassword);
+        KeyStore keystore = loadKeyStore(keystoreFilePath, keystoreType, storePassword);
 
         if (!keystore.containsAlias(alias)) {
             throw new KeyStoreException("Source alias '" + alias + "' does not exist");
@@ -96,7 +99,7 @@ public class KeyStoreManagementService {
         }
 
         keystore.deleteEntry(alias);
-        saveKeyStore(keystore, keystoreFile, storePassword);
+        saveKeyStore(keystore, keystoreFilePath, storePassword);
 
         log.info("Alias changed from '{}' to '{}'", alias, destAlias);
     }
@@ -105,15 +108,16 @@ public class KeyStoreManagementService {
      * Change key password.
      */
     public void changeKeyPassword(
-            Path keystoreFile,
+            File keystoreFile,
             String keystoreType,
             char[] storePassword,
             String alias,
             char[] oldKeyPassword,
             char[] newKeyPassword)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
 
-        KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, storePassword);
+        KeyStore keystore = loadKeyStore(keystoreFilePath, keystoreType, storePassword);
 
         if (!keystore.containsAlias(alias)) {
             throw new KeyStoreException("Alias '" + alias + "' does not exist");
@@ -123,7 +127,7 @@ public class KeyStoreManagementService {
         Certificate[] chain = keystore.getCertificateChain(alias);
 
         keystore.setKeyEntry(alias, key, newKeyPassword, chain);
-        saveKeyStore(keystore, keystoreFile, storePassword);
+        saveKeyStore(keystore, keystoreFilePath, storePassword);
 
         log.info("Key password changed for alias: {}", alias);
     }
@@ -131,11 +135,12 @@ public class KeyStoreManagementService {
     /**
      * Change store password.
      */
-    public void changeStorePassword(Path keystoreFile, String keystoreType, char[] oldPassword, char[] newPassword)
+    public void changeStorePassword(File keystoreFile, String keystoreType, char[] oldPassword, char[] newPassword)
             throws Exception {
+        Path keystoreFilePath = FileMessages.toPath(keystoreFile);
 
-        KeyStore keystore = loadKeyStore(keystoreFile, keystoreType, oldPassword);
-        saveKeyStore(keystore, keystoreFile, newPassword);
+        KeyStore keystore = loadKeyStore(keystoreFilePath, keystoreType, oldPassword);
+        saveKeyStore(keystore, keystoreFilePath, newPassword);
 
         log.info("Keystore password changed");
     }
@@ -144,10 +149,10 @@ public class KeyStoreManagementService {
      * Import keystore.
      */
     public void importKeystore(
-            Path sourceKeystoreFile,
+            File sourceKeystoreFile,
             String sourceType,
             char[] sourcePassword,
-            Path destKeystoreFile,
+            File destKeystoreFile,
             String destType,
             char[] destPassword,
             String sourceAlias,
@@ -155,9 +160,11 @@ public class KeyStoreManagementService {
             char[] sourceKeyPassword,
             char[] destKeyPassword)
             throws Exception {
+        Path sourceKeystoreFilePath = FileMessages.toPath(sourceKeystoreFile);
+        Path destKeystoreFilePath = FileMessages.toPath(destKeystoreFile);
 
-        KeyStore sourceKs = loadKeyStore(sourceKeystoreFile, sourceType, sourcePassword);
-        KeyStore destKs = loadOrCreateKeyStore(destKeystoreFile, destType, destPassword);
+        KeyStore sourceKs = loadKeyStore(sourceKeystoreFilePath, sourceType, sourcePassword);
+        KeyStore destKs = loadOrCreateKeyStore(destKeystoreFilePath, destType, destPassword);
 
         if (sourceAlias != null && !sourceAlias.isEmpty()) {
             importSingleEntry(sourceKs, destKs, sourceAlias, destAlias, sourceKeyPassword, destKeyPassword);
@@ -165,7 +172,7 @@ public class KeyStoreManagementService {
             importAllEntries(sourceKs, destKs, sourceKeyPassword, destKeyPassword);
         }
 
-        saveKeyStore(destKs, destKeystoreFile, destPassword);
+        saveKeyStore(destKs, destKeystoreFilePath, destPassword);
         log.info("Keystore import completed");
     }
 

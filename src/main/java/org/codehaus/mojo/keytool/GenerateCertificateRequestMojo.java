@@ -94,14 +94,14 @@ public class GenerateCertificateRequestMojo extends AbstractKeyToolMojo {
             List<String> extensions = exts != null && !exts.isEmpty() ? exts : null;
 
             certGenService.generateCertificateRequest(
-                    toPath(keystore),
+                    keystore,
                     storetype,
                     storepass != null ? storepass.toCharArray() : null,
                     alias,
                     keypass != null ? keypass.toCharArray() : null,
                     dname,
                     sigalg,
-                    toPath(file),
+                    file,
                     extensions);
 
         } catch (Exception e) {
