@@ -1,8 +1,5 @@
 # Agent guide for keytool
 
-This file is for automated agents and human contributors working on this repository. It records
-what the code and the POMs do not make obvious.
-
 ## Layout
 
 This is a single-module Maven plugin, `keytool-maven-plugin`, with one mojo per `keytool` command
@@ -21,12 +18,14 @@ through the index that `sisu-maven-plugin` generates; the mojos only collect par
   Markdown, including this file. `.git-blame-ignore-revs` lists the reformatting commit.
 - The plugin compiles against `mavenVersion` and declares a literal Maven 3.9.0 as its
   `<prerequisites>`. Raising `mavenVersion` must not raise the prerequisite.
-- Fields of the mojo classes are plugin parameters; renaming one changes the plugin's
-  configuration API.
+- Preserve mojo parameter names. They are configuration API.
 - Bouncy Castle (`bcprov-jdk18on`, version in `bouncycastle.version`) is a compile dependency,
   used only by `CertificateGenerationService`.
 
 ## Unit tests
+
+For goal changes, identify the JDK and goal. Check the goal’s output or the resulting state of a
+disposable keystore, as applicable. Keep passwords out of reports.
 
 - JUnit 5 only, under `src/test/java`. The service tests are plain JUnit tests that build
   keystores and certificates with `@TempDir`; `CleanKeyMojoTest` writes into `java.io.tmpdir`.
@@ -64,8 +63,7 @@ through the index that `sisu-maven-plugin` generates; the mojos only collect par
 
 ## Documentation updates
 
-A change that users or contributors can notice ships with the documentation it affects, in the same pull
-request. A refactor with no visible effect needs none.
+Update affected docs in the same PR for user or contributor changes. Internal refactors need no docs.
 
 - A new goal, parameter or default: the Javadoc of the mojo field, which becomes the goal page, and the goal
   list in `src/site/markdown/index.md`. Every `@Parameter` has a description, and one that is accepted but
@@ -75,11 +73,10 @@ request. A refactor with no visible effect needs none.
   `<version><!-- latest release --></version>`; the others leave it out, so no example goes stale.
 - The goal parameters have no command-line `property`; a page that shows `-Dname=value` must go through a
   property of the POM.
-- A page added, removed or renamed: the menu in `src/site/site.xml`. Never rename a published page; its URL is
-  linked from elsewhere.
+- Update the menu in `src/site/site.xml` when pages change. Preserve published URLs.
 - The Maven or Java requirement, or how to build and release: `README.md`, and the Requirements section of
   `src/site/markdown/index.md`.
-- A new convention, build gate or test fixture: this file.
+- Record new conventions, gates and fixtures here.
 
 Check the result with `mvn site` and open `target/site/index.html`.
 
