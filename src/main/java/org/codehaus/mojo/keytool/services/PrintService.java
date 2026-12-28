@@ -301,10 +301,10 @@ public class PrintService {
         StringBuilder sb = new StringBuilder();
         int limit = Math.min(bytes.length, maxBytes);
         for (int i = 0; i < limit; i++) {
-            sb.append(String.format("%02X", bytes[i]));
-            if (i < limit - 1) {
-                sb.append(" ");
+            if (i > 0) {
+                sb.append(' ');
             }
+            sb.append(String.format("%02X", bytes[i]));
         }
         if (bytes.length > maxBytes) {
             sb.append(" ...");
