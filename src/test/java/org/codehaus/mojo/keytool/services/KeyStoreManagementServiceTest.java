@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.codehaus.mojo.keytool.services.LogCapture.captureLog;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -61,16 +62,14 @@ public class KeyStoreManagementServiceTest {
     }
 
     @Test
-    void serviceInstantiation() {
-        assertNotNull(service, "Service should not be null");
-    }
-
-    @Test
     void listAliases() throws Exception {
         Path keystoreFile = createTestKeyStore();
         char[] password = "changeit".toCharArray();
 
-        service.listAliases(keystoreFile.toFile(), "JKS", password, null);
+        String log = captureLog(() -> service.listAliases(keystoreFile.toFile(), "JKS", password, null));
+
+        assertTrue(log.contains("testkey"), log);
+        assertTrue(log.contains("PrivateKeyEntry"), log);
     }
 
     @Test

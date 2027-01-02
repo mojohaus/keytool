@@ -16,11 +16,15 @@ package org.codehaus.mojo.keytool;
  * limitations under the License.
  */
 
-import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit Test class that test the removal of an existing and non existing
@@ -32,42 +36,36 @@ import org.junit.jupiter.api.Test;
  */
 class CleanKeyMojoTest {
 
-    private static final String EXISTING_TEST_KEYSTORE = ".keystore";
+    @TempDir
+    private Path tempDir;
 
-    private static final String NON_EXISTING_TEST_KEYSTORE = ".keystoreZXCVBNNM";
+    private final CleanKeyMojo mojo = new CleanKeyMojo();
 
-    private CleanKeyMojo mojo;
-
-    @BeforeEach
-    void setUp() {
-        mojo = new CleanKeyMojo();
-    }
-
-    @AfterEach
-    void tearDown() {
-        mojo = null;
-    }
-
-    /**
-     * Remove the temp keystore file created in the setup.
-     */
     @Test
-    void existingRemoveKeystore() throws Exception {
-        String tempKeystore =
-                System.getProperty("java.io.tmpdir") + File.separator + CleanKeyMojoTest.EXISTING_TEST_KEYSTORE;
-        File tempKeystoreFile = new File(tempKeystore);
-        tempKeystoreFile.createNewFile();
-        mojo.setKeystore(tempKeystore);
+    void deletesTheKeystore() throws Exception {
+        Path keystore = Files.createFile(tempDir.resolve("test.jks"));
+        mojo.setKeystore(keystore.toString());
+
         mojo.execute();
+
+        assertFalse(Files.exists(keystore));
     }
 
-    /**
-     * Remove the temp keystore file created in the setup. existent
-     *
-     */
     @Test
-    void removeNonExistentKeystore() {
-        mojo.setKeystore(CleanKeyMojoTest.NON_EXISTING_TEST_KEYSTORE);
+    void skipKeepsTheKeystore() throws Exception {
+        Path keystore = Files.createFile(tempDir.resolve("test.jks"));
+        mojo.setKeystore(keystore.toString());
+        mojo.setSkip(true);
+
         mojo.execute();
+
+        assertTrue(Files.exists(keystore));
+    }
+
+    @Test
+    void missingKeystoreDoesNotFailTheBuild() {
+        mojo.setKeystore(tempDir.resolve("missing.jks").toString());
+
+        assertDoesNotThrow(mojo::execute);
     }
 }

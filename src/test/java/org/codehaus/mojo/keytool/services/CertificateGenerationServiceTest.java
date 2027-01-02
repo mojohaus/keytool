@@ -24,13 +24,16 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,11 +51,6 @@ public class CertificateGenerationServiceTest {
     @BeforeEach
     void setUp() {
         service = new CertificateGenerationService();
-    }
-
-    @Test
-    void serviceInstantiation() {
-        assertNotNull(service, "Service should not be null");
     }
 
     @Test
@@ -248,6 +246,19 @@ public class CertificateGenerationServiceTest {
                 password,
                 null);
 
+        service.generateKeyPair(
+                keystoreFile.toFile(),
+                "JKS",
+                password,
+                "cakey",
+                "RSA",
+                2048,
+                "SHA256WithRSA",
+                "CN=Test CA",
+                90,
+                password,
+                null);
+
         service.generateCertificateRequest(
                 keystoreFile.toFile(),
                 "JKS",
@@ -259,12 +270,12 @@ public class CertificateGenerationServiceTest {
                 csrFile.toFile(),
                 null);
 
-        // Generate certificate from CSR
+        // Generate certificate from CSR, signed with the other key
         service.generateCertificate(
                 keystoreFile.toFile(),
                 "JKS",
                 password,
-                "certkey",
+                "cakey",
                 password,
                 csrFile.toFile(),
                 certFile.toFile(),
@@ -274,9 +285,24 @@ public class CertificateGenerationServiceTest {
                 false,
                 null);
 
-        // Verify certificate file was created
-        assertTrue(Files.exists(certFile), "Certificate file should exist");
-        assertTrue(Files.size(certFile) > 0, "Certificate file should not be empty");
+        KeyStore ks = KeyStore.getInstance("JKS");
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
+            ks.load(fis, password);
+        }
+        X509Certificate cert;
+        try (InputStream fis = Files.newInputStream(certFile)) {
+            cert = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(fis);
+        }
+        X509Certificate ca = (X509Certificate) ks.getCertificate("cakey");
+        assertEquals(
+                ks.getCertificate("certkey").getPublicKey(),
+                cert.getPublicKey(),
+                "Certificate should carry the key of the request");
+        assertEquals(ca.getSubjectX500Principal(), cert.getIssuerX500Principal());
+        assertEquals(
+                TimeUnit.DAYS.toMillis(30),
+                cert.getNotAfter().getTime() - cert.getNotBefore().getTime());
+        cert.verify(ca.getPublicKey());
     }
 
     @Test
@@ -350,33 +376,6 @@ public class CertificateGenerationServiceTest {
                         false,
                         null));
         assertTrue(e.getMessage().endsWith(tempFolder + " is a directory"), e.getMessage());
-    }
-
-    @Test
-    void generateKeyPairInvalidKeySize() {
-        Path keystoreFile = tempFolder.resolve("invalid.jks");
-        char[] password = "changeit".toCharArray();
-
-        try {
-            // RSA key size too small (may or may not throw depending on provider)
-            service.generateKeyPair(
-                    keystoreFile.toFile(),
-                    "JKS",
-                    password,
-                    "key",
-                    "RSA",
-                    512,
-                    "SHA256WithRSA",
-                    "CN=Test",
-                    90,
-                    password,
-                    null);
-            // If it doesn't throw, that's also acceptable (some providers allow it)
-        } catch (Exception e) {
-            assertTrue(
-                    e.getMessage().contains("key size") || e.getMessage().contains("KeyPairGenerator"),
-                    "Exception should indicate invalid key size");
-        }
     }
 
     @Test
