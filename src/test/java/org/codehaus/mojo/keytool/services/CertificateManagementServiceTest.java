@@ -28,6 +28,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.Date;
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -61,11 +63,6 @@ public class CertificateManagementServiceTest {
     @BeforeEach
     void setUp() {
         service = new CertificateManagementService();
-    }
-
-    @Test
-    void serviceInstantiation() {
-        assertNotNull(service, "Service should not be null");
     }
 
     @Test
@@ -100,8 +97,13 @@ public class CertificateManagementServiceTest {
         // First import
         service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), false, null);
 
-        // Second import with skipIfExists=true
-        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, certFile.toFile(), true, null);
+        Certificate imported = loadCertificate(keystoreFile, password, alias);
+
+        // Second import, of another certificate, with skipIfExists=true
+        Path otherCertFile = createTestCertificateFile();
+        service.importCertificate(keystoreFile.toFile(), "JKS", password, alias, otherCertFile.toFile(), true, null);
+
+        assertEquals(imported, loadCertificate(keystoreFile, password, alias), "Existing certificate should stay");
     }
 
     @Test
@@ -119,8 +121,11 @@ public class CertificateManagementServiceTest {
         // Then export it
         service.exportCertificate(keystoreFile.toFile(), "JKS", password, alias, exportFile.toFile());
 
-        assertTrue(Files.exists(exportFile), "Exported certificate should exist");
-        assertTrue(Files.size(exportFile) > 0, "Exported certificate should not be empty");
+        try (InputStream fis = Files.newInputStream(exportFile)) {
+            assertEquals(
+                    loadCertificate(keystoreFile, password, alias),
+                    CertificateFactory.getInstance("X.509").generateCertificate(fis));
+        }
     }
 
     @Test
@@ -259,6 +264,14 @@ public class CertificateManagementServiceTest {
         assertTrue(
                 finalCert.getSubjectDN().toString().contains("OU=signed"),
                 "Certificate should be the signed one, not the self-signed one");
+    }
+
+    private static Certificate loadCertificate(Path keystoreFile, char[] password, String alias) throws Exception {
+        KeyStore ks = KeyStore.getInstance("JKS");
+        try (InputStream fis = Files.newInputStream(keystoreFile)) {
+            ks.load(fis, password);
+        }
+        return ks.getCertificate(alias);
     }
 
     /**

@@ -24,11 +24,14 @@ through the index that `sisu-maven-plugin` generates; the mojos only collect par
 
 ## Unit tests
 
+Follow [TESTS.md](TESTS.md) whenever you add, change or review a test.
+
 For goal changes, identify the JDK and goal. Check the goal’s output or the resulting state of a
 disposable keystore, as applicable. Keep passwords out of reports.
 
 - JUnit 5 only, under `src/test/java`. The service tests are plain JUnit tests that build
-  keystores and certificates with `@TempDir`; `CleanKeyMojoTest` writes into `java.io.tmpdir`.
+  keystores and certificates with `@TempDir`.
+- The list and print goals only log. `LogCapture` returns what they logged, through `slf4j-simple`.
 
 ## Integration tests
 

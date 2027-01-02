@@ -48,11 +48,6 @@ public class SecretKeyServiceTest {
     }
 
     @Test
-    void serviceInstantiation() {
-        assertNotNull(service, "Service should not be null");
-    }
-
-    @Test
     void generateSecretKeyAES() throws Exception {
         Path keystoreFile = tempFolder.resolve("secret-aes.jks");
         String password = "changeit";
